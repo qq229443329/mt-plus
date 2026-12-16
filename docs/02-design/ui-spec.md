@@ -14,7 +14,7 @@
 
 ## 0. 硬约束（实现前先读）
 
-1. **技术栈固定，不得增删**：`vue 3.5.42` + `vite 4.5.14` + `@vitejs/plugin-vue 4.6.2` + `element-plus 2.14.5` + `@element-plus/icons-vue 2.3.2` + `vue-router 4.6.4` + `pinia 2.3.1` + `axios 1.20.0` + `sass 1.104.1` + `dayjs 1.11.23` + `@vueuse/core 10.11.1` + `nprogress 0.2.0`。
+1. **技术栈固定，不得增删**：`vue 3.5.45` + `vite 4.5.14` + `@vitejs/plugin-vue 4.6.2` + `element-plus 2.14.5` + `@element-plus/icons-vue 2.3.2` + `vue-router 4.6.4` + `pinia 2.3.1` + `axios 1.20.0` + `sass 1.104.1` + `dayjs 1.11.23` + `@vueuse/core 10.11.1` + `nprogress 0.2.0`。
 2. **禁止**引入 `unocss` / `tailwindcss` / `ant-design-vue` / `naive-ui` / 任何其它 UI 库或图标库；**禁止**引入 `echarts`、`xlsx`、`lodash`、`vue-i18n`、`@element-plus/theme-chalk` 之外的主题包。
 3. **样式实现**：SCSS + CSS 变量（令牌见 §6）。不写内联魔法色值，页面内所有颜色/间距/圆角引用令牌变量。
 4. **字体**：无外网，**不得**引用任何 webfont / 字体文件 / CDN。全局字体栈固定为：

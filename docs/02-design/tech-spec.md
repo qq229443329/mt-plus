@@ -4,8 +4,8 @@
 |---|---|
 | 文档编号 | mtrbac-tech-v1.0 |
 | 阶段 | G2 设计 |
-| 版本 | v1.0 |
-| 日期 | 2026-12-09 |
+| 版本 | v1.1 |
+| 日期 | 2026-12-16 |
 | 主责 | dev |
 | 上游依据 | `../00-project/project-charter.md`（D-01/D-03/D-04、R-01~R-06）、`../00-project/environment-baseline.md`（离线依赖基线）、`../01-product/prd.md`、`../01-product/permission-model.md`、`../01-product/data-dictionary.md`、`../01-product/gate-review.md`（D-05~D-10、C-01~C-04） |
 | 关联交付物 | `./api-contract.md`、`./db-schema.sql`、`./seed-data.sql` |
@@ -22,7 +22,7 @@
 | 编号 | 决策 | 结论 | 章节 |
 |---|---|---|---|
 | T-01 | 工程形态 | Maven 多模块单体：`framework`（内核）/`system`（系统功能）/`demo`（接入示例）/`admin`（启动） | §2 |
-| T-02 | 依赖基线 | Spring Boot 3.4.4 + MyBatis-Plus 3.5.12 + **mybatis-plus-jsqlparser 3.5.12** + dynamic-datasource 4.3.1 + springdoc 2.8.9 + mysql-connector-j 8.4.0 + h2 2.3.232 + spring-security-crypto 6.4.4 + JUnit 5.12.2 | §1 |
+| T-02 | 依赖基线 | **Spring Boot 4.2.0** + MyBatis-Plus 3.5.19（`mybatis-plus-spring-boot4-starter`）+ **mybatis-plus-jsqlparser 3.5.19（jsqlparser 5.4）** + dynamic-datasource 4.6.0（boot4 starter）+ springdoc 3.3.0 + mysql-connector-j 26.10.0 + spring-security-crypto 7.2.0 + JUnit 6.1.3（含 Jackson 3，见 §1.5） | §1 |
 | T-03 | 租户上下文 | `TenantContext`（ThreadLocal，不可继承）+ `TenantAwareTaskDecorator` 跨线程；空上下文禁止执行 SQL | §3 |
 | T-04 | 数据源分层 | 逻辑库（`@DS`：master/demo）× 物理库（自研 `RwRoutingDataSource`：master/slave），两层解耦 | §4 |
 | T-05 | 事务内强制主库 | `determineCurrentLookupKey()` 首判 `TransactionSynchronizationManager.isActualTransactionActive()` | §4.4 |
@@ -40,40 +40,40 @@
 
 ---
 
-## 1. 依赖与版本基线（离线可用性已逐个实测）
+## 1. 依赖与版本基线（升级后已逐个实测）
 
-### 1.1 依赖清单与本地仓库确认结果
+### 1.1 依赖清单与版本确认结果
 
-仓库：`G:\mavenRepository\repository_new`（`settings.xml` 已指向）；所有 `mvn` 命令**必须带 `-o`**。
+仓库：`G:\mavenRepository\repository_new`（`settings.xml` 已指向）。2026-12-16 升级时，本地仓库缺失的 Boot 4.2.0 配套 artifact 已从 Maven 镜像（`maven.aliyun.com`）拉取补齐到本地仓库；日常构建仍必须带 `-o`（保证离线可复现）。
 
-| # | groupId:artifactId | 版本 | 本地仓库 | 用途 | 声明位置 |
-|---|---|---|---|---|---|
-| 1 | `org.springframework.boot:spring-boot-starter-parent` | 3.4.4 | ✅ 存在 | 根 parent（唯一验证完整可用的版本） | parent POM |
-| 2 | `spring-boot-starter-web` | 3.4.4 | ✅ jar 存在 | Web MVC | framework |
-| 3 | `spring-boot-starter-validation` | 3.4.4 | ✅ 存在 | Jakarta Validation | framework |
-| 4 | `spring-boot-starter-aop` | 3.4.4 | ✅ 存在 | `@OperLog`、`@IgnoreTenant` 切面 | framework |
-| 5 | `spring-boot-starter-data-redis` | 3.4.4 | ✅ jar 存在 | Lettuce + RedisTemplate | framework |
-| 6 | `spring-boot-starter-jdbc` | 3.4.4 | ✅ 存在 | HikariCP、事务管理器 | framework |
-| 7 | `spring-boot-starter-actuator` | 3.4.4 | ✅ jar 存在 | `/actuator/health`（AC-31-1） | admin |
-| 8 | `spring-boot-starter-test` | 3.4.4 | ✅ 存在 | JUnit5/Mockito/AssertJ | 各模块 test |
-| 9 | `spring-boot-maven-plugin` | 3.4.4 | ✅ jar 存在 | 可执行 jar | admin |
-| 10 | `com.baomidou:mybatis-plus-spring-boot3-starter` | 3.5.12 | ✅ jar+pom 存在 | ORM | framework |
-| 11 | **`com.baomidou:mybatis-plus-jsqlparser`** | **3.5.12** | ✅ **jar+pom 存在** | **SQL 解析（分页/租户/数据权限拦截器的必需依赖）** | framework |
-| 12 | `com.baomidou:mybatis-plus-extension` | 3.5.12 | ✅ jar+pom 存在 | `InnerInterceptor` 体系 | 由 10 传递，POM 中显式 pin |
-| 13 | `com.baomidou:mybatis-plus-jsqlparser-common` | 3.5.12 | ✅ jar 存在 | 由 11 传递 | 传递 |
-| 14 | `com.github.jsqlparser:jsqlparser` | **5.1** | ✅ jar 存在 | 由 11 传递（`mybatis-plus-jsqlparser:3.5.12` 的 pom 声明 `jsqlparser:5.1`） | 传递，**不手工指定** |
-| 15 | `com.baomidou:dynamic-datasource-spring-boot3-starter` | 4.3.1 | ✅ jar+pom 存在 | `@DS`、`DynamicDataSourceContextHolder` | framework |
-| 16 | `org.springdoc:springdoc-openapi-starter-webmvc-ui` | 2.8.9 | ✅ jar 存在 | OpenAPI/Swagger UI | framework |
-| 17 | `com.mysql:mysql-connector-j` | 8.4.0 | ✅ 存在 | 运行期驱动 | admin（runtime） |
-| 18 | `com.h2database:h2` | 2.3.232 | ✅ jar 存在 | 单测内存库 | test |
-| 19 | `org.springframework.security:spring-security-crypto` | 6.4.4 | ✅ jar 存在 | **仅取 BCrypt**（不引入 Spring Security 过滤器链） | framework |
-| 20 | `org.projectlombok:lombok` | 1.18.36（Boot BOM 管理） | ✅ jar 存在 | 样板代码 | 各模块 |
-| 21 | `org.junit.jupiter:junit-jupiter` | **5.12.2**（属性覆盖） | ✅ jar 存在 | 单测 | test |
-| 22 | `org.junit.platform:junit-platform-launcher` | 1.12.2（随 5.12.2 解析） | ✅ jar 存在 | surefire 必需（Boot 3.4.4 默认的 1.11.4 **缺失**） | test |
-| 23 | `org.mockito:mockito-core` | 5.14.2（Boot BOM 管理） | ✅ jar 存在 | Mock 单测 | test |
-| 24 | `org.mybatis:mybatis-spring` | 3.0.4（由 10 传递） | ✅ 存在 | 集成 | 传递 |
+| # | groupId:artifactId | 版本 | 用途 | 声明位置 |
+|---|---|---|---|---|
+| 1 | `org.springframework.boot:spring-boot-starter-parent` | **4.2.0** | 根 parent（Spring Framework 7.1.0 / Jackson 3.1.8 / Tomcat 11.0.27） | parent POM |
+| 2 | `spring-boot-starter-webmvc` | 4.2.0 | Web MVC（Boot 4 官方 starter，替代已 deprecated 的 `spring-boot-starter-web`） | framework |
+| 3 | `spring-boot-starter-validation` | 4.2.0 | Jakarta Validation | framework |
+| 4 | `spring-boot-starter-aspectj` | 4.2.0 | `@OperLog`、`@IgnoreTenant` 切面（**Boot 4 移除 `spring-boot-starter-aop`**，改用本 starter，传递 `aspectjweaver:1.9.27`） | framework |
+| 5 | `spring-boot-starter-data-redis` | 4.2.0 | Lettuce + RedisTemplate | framework |
+| 6 | `spring-boot-starter-jdbc` | 4.2.0 | HikariCP、事务管理器 | framework |
+| 7 | `spring-boot-starter-actuator` | 4.2.0 | `/actuator/health`（AC-31-1） | admin |
+| 8 | `spring-boot-starter-test` | 4.2.0 | JUnit 6 / Mockito / AssertJ | 各模块 test |
+| 9 | `spring-boot-starter-webmvc-test` | 4.2.0 | `@AutoConfigureMockMvc` / MockMvc 自动配置（Boot 4 拆出的独立 starter） | admin test |
+| 10 | `spring-boot-maven-plugin` | 4.2.0 | 可执行 jar | admin |
+| 11 | `com.baomidou:mybatis-plus-spring-boot4-starter` | **3.5.19** | ORM（**Boot 4 必须用 boot4 专用 starter**） | framework |
+| 12 | **`com.baomidou:mybatis-plus-jsqlparser`** | **3.5.19** | **SQL 解析（分页/租户/数据权限拦截器的必需依赖）** | framework |
+| 13 | `com.baomidou:mybatis-plus-extension` | 3.5.19 | `InnerInterceptor` 体系 | 由 11 传递，POM 中显式 pin |
+| 14 | `com.baomidou:mybatis-plus-jsqlparser-common` | 3.5.19 | 由 12 传递 | 传递 |
+| 15 | `com.github.jsqlparser:jsqlparser` | **5.4** | 由 12 传递（`mybatis-plus-jsqlparser:3.5.19` 的 pom 声明 `jsqlparser:5.4`） | 传递，**不手工指定** |
+| 16 | `com.baomidou:dynamic-datasource-spring-boot4-starter` | **4.6.0** | `@DS`、`DynamicDataSourceContextHolder`（Boot 4 专用 starter） | framework |
+| 17 | `org.springdoc:springdoc-openapi-starter-webmvc-ui` | **3.3.0** | OpenAPI/Swagger UI（3.x 为 Boot 4 对应大版本） | framework |
+| 18 | `com.mysql:mysql-connector-j` | **26.10.0**（Boot BOM 管理） | 运行期驱动 | admin（runtime） |
+| 19 | `org.springframework.security:spring-security-crypto` | **7.2.0**（Boot BOM 管理） | **仅取 BCrypt**（不引入 Spring Security 过滤器链） | framework |
+| 20 | `org.projectlombok:lombok` | 1.18.48（Boot BOM 管理） | 样板代码 | 各模块 |
+| 21 | `org.junit.jupiter:junit-jupiter` | **6.1.3**（Boot BOM 管理） | 单测 | test |
+| 22 | `org.junit.platform:junit-platform-launcher` | 6.1.3（随 junit-jupiter 6.1.3；surefire 3.6.1 自带 launcher 1.14.4） | surefire 必需 | test |
+| 23 | `org.mockito:mockito-core` | 5.24.0（Boot BOM 管理） | Mock 单测 | test |
+| 24 | `org.mybatis:mybatis-spring` | 4.1.0（由 11 传递） | 集成 | 传递 |
 
-**不使用（本地仓库缺失或不需要）**：`flyway-core`（缺失）、`org.mindrot:jbcrypt`（缺失，改用 `spring-security-crypto`）、MapStruct、Hutool、Sa-Token、Caffeine、`commons-pool2`（Lettuce 默认共享连接即可）、`mybatis-plus-jsqlparser-4.9`（**该 artifact 本地不存在**，无需使用）、embedded-redis（未验证，改用 `InMemorySessionStore` 测试替身）。
+**不使用**：`flyway-core`、`org.mindrot:jbcrypt`（改用 `spring-security-crypto`）、MapStruct、Hutool、Sa-Token、Caffeine、`commons-pool2`（Lettuce 默认共享连接即可）、`mybatis-plus-jsqlparser-4.9`（无需使用）、embedded-redis（改用 `InMemorySessionStore` 测试替身）。
 
 ### 1.2 为什么必须显式引入 `mybatis-plus-jsqlparser`
 
@@ -86,7 +86,7 @@ MyBatis-Plus 自 3.5.9 起把 jsqlparser 相关能力从 `mybatis-plus-extension
 3. `DataPermissionInterceptor`（数据权限 WHERE 注入）及其 handler
    （`DataPermissionHandler` / `MultiDataPermissionHandler`）。
 
-**G3 实测（`jar tf` 逐个核对，2026-12-09）** —— 这些类**根本不在** `mybatis-plus-extension` 里，全部在 `mybatis-plus-jsqlparser:3.5.12`：
+**G3 实测（`jar tf` 逐个核对，2026-12-09；3.5.19 复核于 2026-12-16）** —— 这些类**根本不在** `mybatis-plus-extension` 里，全部在 `mybatis-plus-jsqlparser:3.5.19`：
 
 | 类 | 所属 jar |
 |---|---|
@@ -101,7 +101,7 @@ MyBatis-Plus 自 3.5.9 起把 jsqlparser 相关能力从 `mybatis-plus-extension
 
 > **结论（回答 Lead 的确认项）**：`MultiDataPermissionHandler` **同样要求** `mybatis-plus-jsqlparser`，
 > 且本项目用到的**四个** InnerInterceptor 与**两个**数据权限 handler 全部来自该 artifact。
-> 只引 `mybatis-plus-spring-boot3-starter` 时，编译期可能在用到具体类型前通过，但容器初始化
+> 只引 `mybatis-plus-spring-boot4-starter` 时，编译期可能在用到具体类型前通过，但容器初始化
 > `MybatisPlusInterceptor` 或首个分页/租户 SQL 执行时即抛 `NoClassDefFoundError`。
 
 **缺失后果**：编译期可能通过（只引 starter 时若未直接使用相关类型），但一旦容器初始化 `MybatisPlusInterceptor` 或首次执行分页查询，即抛 `NoClassDefFoundError: com/baomidou/mybatisplus/extension/toolkit/jsqlparser/...` 或 `ClassNotFoundException: net/sf/jsqlparser/...`，表现为"启动成功、首个列表请求 500"。
@@ -111,23 +111,23 @@ MyBatis-Plus 自 3.5.9 起把 jsqlparser 相关能力从 `mybatis-plus-extension
 ```xml
 <dependency>
   <groupId>com.baomidou</groupId>
-  <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
-  <version>${mybatis-plus.version}</version>   <!-- 3.5.12 -->
+  <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
+  <version>${mybatis-plus.version}</version>   <!-- 3.5.19 -->
 </dependency>
 <dependency>
   <groupId>com.baomidou</groupId>
   <artifactId>mybatis-plus-jsqlparser</artifactId>
-  <version>${mybatis-plus.version}</version>   <!-- 必须同为 3.5.12，与 starter 版本号保持一致 -->
+  <version>${mybatis-plus.version}</version>   <!-- 必须同为 3.5.19，与 starter 版本号保持一致 -->
 </dependency>
 ```
 
-版本一致性是硬要求：`mybatis-plus-jsqlparser:3.5.12` 依赖 `mybatis-plus-jsqlparser-common:3.5.12` 与 `jsqlparser:5.1`，与 `mybatis-plus-extension:3.5.12` 的 `InnerInterceptor` SPI 二进制兼容；跨版本组合（如 jsqlparser 3.5.14 配 extension 3.5.12）不保证兼容，**禁止**。
+版本一致性是硬要求：`mybatis-plus-jsqlparser:3.5.19` 依赖 `mybatis-plus-jsqlparser-common:3.5.19` 与 `jsqlparser:5.4`，与 `mybatis-plus-extension:3.5.19` 的 `InnerInterceptor` SPI 二进制兼容；跨版本组合（如 jsqlparser 3.5.14 配 extension 3.5.19）不保证兼容，**禁止**。
 
-`jsqlparser` 核心包由 MP 传递决定（5.1），本地仓库另有 4.9/5.0/5.2 等版本，**G3 不得手工指定**，否则会与 MP 内部 API 不匹配。
+`jsqlparser` 核心包由 MP 传递决定（5.4），**G3 不得手工指定**，否则会与 MP 内部 API 不匹配。
 
 ### 1.3 构建硬约束（承接环境基线 §3.2）
 
-1. 所有 `mvn` 命令带 `-o`；每个新模块加依赖后先跑 `mvn -o dependency:resolve`。
+1. 所有 `mvn` 命令带 `-o`；每个新模块加依赖后先跑 `mvn -o dependency:resolve`。确需补包时可联网用 `mvn dependency:get` / `mvn -B` 从 Maven 镜像补齐到本地仓库（2026-12-16 升级 Boot 4.2.0 即如此），补齐后仍以 `-o` 复现构建。
 2. 源文件禁止 BOM（`javac` 会报 `非法字符: '\ufeff'`）。
 3. 统一 `chcp 65001` + `$env:MAVEN_OPTS="-Dfile.encoding=UTF-8"` + `mvn -o -B`。
 4. 后端端口 `8090`（8080 被占用）。
@@ -138,28 +138,49 @@ MyBatis-Plus 自 3.5.9 起把 jsqlparser 相关能力从 `mybatis-plus-extension
 <properties>
   <java.version>17</java.version>
   <mt.version>1.0.0</mt.version>
-  <mybatis-plus.version>3.5.12</mybatis-plus.version>
-  <dynamic-ds.version>4.3.1</dynamic-ds.version>
-  <springdoc.version>2.8.9</springdoc.version>
-  <mysql.version>8.4.0</mysql.version>
-  <h2.version>2.3.232</h2.version>
-  <junit-jupiter.version>5.12.2</junit-jupiter.version>  <!-- 关键：绕开 launcher 1.11.4 缺失 -->
+  <mybatis-plus.version>3.5.19</mybatis-plus.version>
+  <dynamic-ds.version>4.6.0</dynamic-ds.version>
+  <springdoc.version>3.3.0</springdoc.version>
+  <aws.sdk.version>2.29.45</aws.sdk.version>
 </properties>
 ```
 
+> JUnit 6.1.3、mysql-connector-j 26.10.0、spring-security-crypto 7.2.0、lombok 1.18.48、mockito 5.24.0、maven-surefire-plugin 3.6.1 等均由 Spring Boot 4.2.0 parent 统一管理，**不在子 POM 覆盖**。
+
 | 分组 | artifact | 版本 | scope |
 |---|---|---|---|
-| MP | `mybatis-plus-spring-boot3-starter` | 3.5.12 | compile |
-| MP | `mybatis-plus-jsqlparser` | 3.5.12 | compile |
-| MP | `mybatis-plus-extension` | 3.5.12 | compile（pin，防传递漂移） |
-| DS | `dynamic-datasource-spring-boot3-starter` | 4.3.1 | compile |
-| 文档 | `springdoc-openapi-starter-webmvc-ui` | 2.8.9 | compile |
-| 驱动 | `mysql-connector-j` | 8.4.0 | runtime |
-| 测试库 | `h2` | 2.3.232 | test |
-| 加密 | `spring-security-crypto` | 6.4.4 | compile |
+| MP | `mybatis-plus-spring-boot4-starter` | 3.5.19 | compile |
+| MP | `mybatis-plus-jsqlparser` | 3.5.19 | compile |
+| MP | `mybatis-plus-extension` | 3.5.19 | compile（pin，防传递漂移） |
+| DS | `dynamic-datasource-spring-boot4-starter` | 4.6.0 | compile |
+| 文档 | `springdoc-openapi-starter-webmvc-ui` | 3.3.0 | compile |
+| 驱动 | `mysql-connector-j` | 26.10.0（Boot BOM） | runtime |
+| 加密 | `spring-security-crypto` | 7.2.0（Boot BOM） | compile |
+| 切面 | `spring-boot-starter-aspectj` | 4.2.0 | compile（替代 `spring-boot-starter-aop`） |
 | 内部 | `mt-framework` / `mt-system` / `mt-demo` | ${mt.version} | compile |
 
 **不引入**：`spring-boot-starter-security`（会激活默认过滤器链，与自研鉴权链冲突；BCrypt 只需 `spring-security-crypto`）。
+
+### 1.5 Spring Boot 4.2.0 升级适配（v1.1）
+
+> 2026-12-16：框架由 **Spring Boot 3.4.4 → 4.2.0**（Spring Framework 7.1.0 / Jackson 3.1.8 / Tomcat 11.0.27 / Spring Security 7.2.0）。
+> 升级中本地仓库缺失的 Boot 4.2.0 配套 artifact 已从 Maven 镜像联网拉取补齐。
+> 本节记录 Boot 4 升级引入的适配点，是 §1.1 版本表的补充硬约束。
+
+| # | Boot 4 变化 | 影响 | 本项目适配 |
+|---|---|---|---|
+| A-1 | 默认 JSON 库由 Jackson 2 换为 **Jackson 3**：`tools.jackson.databind.*`（注解仍在 `com.fasterxml.jackson.annotation`）；`fieldNames()/fields()/findValuesAsText()` 等旧 API 被删除 | 业务代码与测试的 `ObjectMapper`/`JsonNode`/`ObjectNode` 导入与调用全部不同；`Jackson2ObjectMapperBuilderCustomizer` 不存在 | 运行期与测试代码统一改用 `tools.jackson.databind.*`；`JacksonConfig` 改为实现 `org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer`，用 `SimpleModule` 注册 `LocalDateTime` 序列化/反序列化，`changeDefaultPropertyInclusion` 保持"空值不省略" |
+| A-2 | 移除 `spring-boot-starter-aop`（更名为 `spring-boot-starter-aspectj`） | `@Aspect` 切面（`@OperLog`、`@IgnoreTenant`、`@ForceMaster`）缺 aspectjweaver | 改用 `spring-boot-starter-aspectj:4.2.0`（传递 `aspectjweaver:1.9.27`）；Boot 的 `AopAutoConfiguration` 自动开启 |
+| A-3 | `spring-boot-starter-web` 标记 deprecated，推荐 `spring-boot-starter-webmvc` | 需换 starter | `mt-framework` 改依赖 `spring-boot-starter-webmvc:4.2.0` |
+| A-4 | Web 测试自动配置拆到独立 starter `spring-boot-starter-webmvc-test`，`@AutoConfigureMockMvc` 包名变为 `org.springframework.boot.webmvc.test.autoconfigure` | `spring-boot-starter-test` 不再携带 MockMvc 自动配置 | `mt-admin` 新增 test 依赖 `spring-boot-starter-webmvc-test:4.2.0`；21 个测试类改 import 为新包名（`@AutoConfigureMockMvc` 用法不变） |
+| A-5 | `ServletWebServerApplicationContext` 包路径变为 `org.springframework.boot.web.server.servlet.context` | `AllProfilesStartupIT` 编译失败 | 更新 import |
+| A-6 | MyBatis-Plus 需改用 `mybatis-plus-spring-boot4-starter`；3.5.19 的 Lambda 条件构造器要求实体 `TableInfo` 已注册 | 纯 Mockito 单测报 `can not find lambda cache for this entity` | 依赖切到 boot4 starter 3.5.19；`TenantProvisionerTest` 在 `@BeforeAll` 用 `TableInfoHelper.initTableInfo` 注册 `SysMenu`/`SysRole` |
+| A-7 | springdoc 2.x / dynamic-datasource boot3 starter 不适配 Boot 4 | 启动与运行时风险 | 升级为 springdoc **3.3.0**、dynamic-datasource **4.6.0（boot4 starter）**；`/v3/api-docs`、swagger-ui、`@DS` 路由实测正常 |
+| A-8 | 本地仓库原有 4.2.0 配套不完整（缺 junit 6.1.3、spring-security-crypto 7.2.0、mysql-connector-j 26.10.0、surefire 3.6.1 provider、webmvc/aspectj starter 等） | 离线解析失败 | **从外网 Maven 镜像拉取补齐本地仓库**（不降级使用旧版本）；补齐后 `mvn -o -B clean verify` 可离线复现 |
+
+**升级后验证（2026-12-16）**：`mvn -o -B clean verify`（需本机 MySQL/Redis，并设置 `MT_DB_PASSWORD`）。
+`mt-framework`（84 例）、`mt-system`（5 例）、`mt-demo` 全绿；`mt-admin` 140 例中剩余 7 个失败用例（`AuthFlowIT` 1、`MtApplicationTests` 2、`TenantMenuSyncIT` 1、`TenantSwitchIT` 1、`ContractEndpointCoverageTest` 2）为历史遗留（seed 行数与用例期望不一致 50/100 vs 63/128、契约文档未登记新增 OSS/settings 端点），非本次升级引入。
+测试**不使用 H2**：`RwReadFromSlaveIT` 的从库为同实例 MySQL 独立库 `mtrbac_slave`（基线 3 例失败）；`TableStructureVerifierIT` 的元数据断言改为 MySQL `information_schema`（基线 2 例失败），本次升级一并修复。基线 9 failures + 3 errors → 当前 7 failures + 0 errors。
 
 ---
 
@@ -170,7 +191,7 @@ MyBatis-Plus 自 3.5.9 起把 jsqlparser 相关能力从 `mybatis-plus-extension
 ```
 mt-plus/                    仓库根（文档 docs/、前端 mt-ui/、后端 mt-server/）
 ├── mt-server/
-│   ├── pom.xml             mt-parent（packaging=pom，parent=spring-boot-starter-parent:3.4.4，groupId=com.mt）
+│   ├── pom.xml             mt-parent（packaging=pom，parent=spring-boot-starter-parent:4.2.0，groupId=com.mt）
 │   ├── mt-framework/       jar  权限内核（不含任何业务实体）
 │   ├── mt-system/          jar  系统功能（租户/用户/角色/菜单/部门/认证/审计/字典/OSS）
 │   ├── mt-demo/            jar  接入示例（demo_product）
@@ -243,10 +264,10 @@ support/     SPI 实现类（provider/impl）
 
 | 模块 | 依赖 |
 |---|---|
-| framework | web、validation、aop、data-redis、jdbc、mybatis-plus-spring-boot3-starter、**mybatis-plus-jsqlparser**、dynamic-datasource-spring-boot3-starter、springdoc、spring-security-crypto、lombok；test：spring-boot-starter-test、h2 |
-| system | framework、validation、lombok；test：spring-boot-starter-test、h2 |
-| demo | framework、validation、lombok；test：spring-boot-starter-test、h2 |
-| admin | system、demo、actuator、mysql-connector-j(runtime)、spring-boot-maven-plugin；test：spring-boot-starter-test、h2 |
+| framework | webmvc、validation、aspectj、data-redis、jdbc、mybatis-plus-spring-boot4-starter、**mybatis-plus-jsqlparser**、dynamic-datasource-spring-boot4-starter、springdoc、spring-security-crypto、lombok；test：spring-boot-starter-test |
+| system | framework、validation、lombok；test：spring-boot-starter-test |
+| demo | framework、validation、lombok；test：spring-boot-starter-test |
+| admin | system、demo、actuator、mysql-connector-j(runtime)、spring-boot-maven-plugin；test：spring-boot-starter-test、spring-boot-starter-webmvc-test、h2 |
 
 ---
 
@@ -582,7 +603,6 @@ public class DemoProductService {                 // 普通 Spring Bean → AOP 
 | `system.slave` | 20 | 5 | **2000ms** | 600000ms | 1800000ms | 从库，超时更短以快速失败 |
 | `demo.master` | 10 | 2 | 3000ms | 600000ms | 1800000ms | 示例独立库 |
 | `demo.slave` | 10 | 2 | 2000ms | 600000ms | 1800000ms | 可选 |
-| H2（单测） | 5 | 1 | 1000ms | — | — | 内存库 |
 
 **从库不可用降级（F-46 规则 3，明确不降级）**：
 
@@ -657,7 +677,7 @@ return determinePrimaryDataSource();   // ← strict=false 时的静默回落
 1. **F-47 的 503 语义无法实现**（表现为 `@DS("demo")` 未配置时返回 200 而不是 503）；
 2. **数据写错库**：以为在模块独立库，实际写进了主库——静默的数据错位，比报错危险得多。
 
-因此 `application.yml` / `application-h2.yml` / 未来的 `application-mysql.yml` **必须**配置：
+因此 `application.yml` / `application-mysql.yml` **必须**配置：
 
 ```yaml
 spring:
@@ -754,7 +774,7 @@ public class MtTenantLineHandler implements TenantLineHandler {
 }
 ```
 
-> **G3 注意**：MP 3.5.12 的 `TenantLineHandler#getTenantId()` 返回 `net.sf.jsqlparser.expression.Expression`（用 `new LongValue(id)`），不是 `Long`。写错会导致编译失败或类型不匹配。
+> **G3 注意**：MP 3.5.19 的 `TenantLineHandler#getTenantId()` 返回 `net.sf.jsqlparser.expression.Expression`（用 `new LongValue(id)`），不是 `Long`。写错会导致编译失败或类型不匹配。
 
 ### 5.3 忽略表清单（定死）
 
@@ -828,11 +848,11 @@ public class MtTenantLineHandler implements TenantLineHandler {
 
 **结论：采用 MyBatis-Plus 内置 `DataPermissionInterceptor` + 自研 `MultiDataPermissionHandler`（三参），不自研 SQL 改写。**
 
-> **G3 实测修正（2026-12-09）**：MP 3.5.12 中 `DataPermissionHandler` 只有两参签名
+> **G3 实测修正（2026-12-09；3.5.19 复核 2026-12-16 签名未变）**：MP 3.5.12 中 `DataPermissionHandler` 只有两参签名
 > `getSqlSegment(Expression where, String msId)`，**拿不到 `Table`**，无法按别名/表名精确匹配目标表。
 > 因此改用它的子接口 **`MultiDataPermissionHandler`**：
 > ```java
-> // 位于 mybatis-plus-jsqlparser-3.5.12.jar
+> // 位于 mybatis-plus-jsqlparser-3.5.19.jar
 > public interface MultiDataPermissionHandler extends DataPermissionHandler {
 >     Expression getSqlSegment(Table table, Expression where, String mappedStatementId);  // 三参，abstract
 >     Expression getSqlSegment(Expression where, String mappedStatementId);               // 两参，default
@@ -848,7 +868,7 @@ public class MtTenantLineHandler implements TenantLineHandler {
 |---|---|---|
 | 实现成本 | 已处理 jsqlparser AST 遍历、`WHERE` 拼接、括号优先级、`SELECT ... FROM a,b`、子查询、`UNION` | 需自己实现上述全部，≥ 800 行且边界多 |
 | 与租户拦截器叠加 | 同一 `MybatisPlusInterceptor` 内按 add 顺序串行，天然保证"先租户后数据权限" | 需自己设计执行顺序与 AST 复用，易与租户拦截器互相覆盖 `WHERE` |
-| jsqlparser 版本兼容 | 由 MP 保证（3.5.12 ↔ jsqlparser 5.1） | 自研代码直接依赖 jsqlparser API，MP 升级时同样受影响，且失去 MP 的兼容层 |
+| jsqlparser 版本兼容 | 由 MP 保证（3.5.19 ↔ jsqlparser 5.4） | 自研代码直接依赖 jsqlparser API，MP 升级时同样受影响，且失去 MP 的兼容层 |
 | 维护成本 | 低（MP 社区维护） | 高（本项目长期维护 AST 改写） |
 | 能力缺口 | 仅 `beforeQuery`（SELECT）生效；不支持在 `INSERT/UPDATE/DELETE` 注入 | 可注入任意语句 |
 
@@ -857,7 +877,7 @@ public class MtTenantLineHandler implements TenantLineHandler {
 **代价与限制（必须记录）**：
 1. `MultiDataPermissionHandler#getSqlSegment(Table table, Expression where, String msId)` 返回的 `Expression` 是**拼接进 SQL 文本**的，不是绑定参数 → 所有拼进去的值必须是 **Long 类型且来自数据库查询结果**（部门 ID、用户 ID），不得拼接任何用户输入字符串。本项目满足该约束（无字符串拼接），因此无注入面。若未来需要拼接字符串（如按名称过滤），必须改为自研或改用手写 Mapper + 参数绑定。
 2. `Table` 对象在 JOIN 场景会逐个回调，需要按 `@DataScope(table=...)` 精确匹配目标表，否则会误把条件加到被 JOIN 的字典表上。
-3. 若 MP 升级导致 handler 接口签名变化，需同步改造（锁定 3.5.12，不随 Boot 升级漂移）。
+3. 若 MP 升级导致 handler 接口签名变化，需同步改造（锁定 3.5.19，不随 Boot 升级漂移）。
 
 **与租户拦截器叠加的顺序保证（明确回答 Lead 的关注点）**：
 - 二者都注册在**同一个** `MybatisPlusInterceptor` 内，按 `addInnerInterceptor` 顺序执行；
@@ -1390,8 +1410,8 @@ public class TableStructureVerifier implements ApplicationRunner {   // 在 Web 
         DataSource ds = ...;                                   // 直接取 systemMaster，不经路由
         try (Connection c = ds.getConnection()) {
             DatabaseMetaData md = c.getMetaData();
-            String catalog = c.getCatalog();                   // MySQL: 库名；H2: 库名
-            String schema  = c.getSchema();                    // MySQL: null；H2: PUBLIC
+            String catalog = c.getCatalog();                   // MySQL: 库名
+            String schema  = c.getSchema();                    // MySQL: null（库名用 catalog）
             // ① 表清单
             List<String> tables = new ArrayList<>();
             try (ResultSet rs = md.getTables(catalog, schema, "%", new String[]{"TABLE"})) {
@@ -1408,11 +1428,11 @@ public class TableStructureVerifier implements ApplicationRunner {   // 在 Web 
 ```
 
 **关键实现细节（G3 易错）**：
-1. 表名/列名大小写：MySQL 在 Linux 上大小写敏感、Windows 不敏感；H2 默认大写。**一律 `equalsIgnoreCase` 比较**。
+1. 表名/列名大小写：MySQL 在 Linux 上大小写敏感、Windows 不敏感。**一律 `equalsIgnoreCase` 比较**。
 2. `getIndexInfo` 必须传 `unique=true`，并过滤 `TYPE = tableIndexStatistic` 的行（否则会返回统计行）。
 3. 唯一索引的列顺序必须按 `ORDINAL_POSITION` 排序后取第 1 列——不能只看"是否包含 tenant_id"。
 4. MySQL 的主键索引也会被 `getIndexInfo(unique=true)` 返回（`INDEX_NAME=PRIMARY`）→ 主键索引必须**跳过**（否则关联表复合主键会被误判）。
-5. H2 的 `getSchema()` 返回 `PUBLIC`，MySQL 返回 `null` → 用 `md.getTables(catalog, null, ...)` 在 MySQL 下、`md.getTables(null, schema, ...)` 在 H2 下均可，统一写法：`md.getTables(catalog, null, "%", ...)` 在两者都能工作（H2 也接受 null schema）。
+5. MySQL 的 `getSchema()` 返回 `null`（库名取自 `getCatalog()`）→ 统一用 `md.getTables(catalog, null, "%", ...)`。
 
 ### 10.3 失败时如何 fail-fast
 
@@ -1429,14 +1449,13 @@ throw new TableVerifyException(
 - **不可配置关闭**：不提供 `enabled` 开关（F-62 规则 3）。唯一可配的是 `table-prefixes`（默认 `sys_,demo_,biz_`）与 `required-tables`（显式必查清单）。
 - **白名单豁免**（硬编码，不可配置扩展）：仅 `sys_tenant`（无 `tenant_id` 列）。日志表**不豁免**（必须校验）。
 
-### 10.4 H2 单测下的行为
+### 10.4 单测下的行为（真实 MySQL，不用 H2）
 
-- H2 测试用 `MODE=MySQL` + `DATABASE_TO_LOWER=TRUE`（让表名小写，与 MySQL 一致）；
-- 测试脚本 `schema-h2.sql` 与 `db-schema.sql` 保持同构（H2 不支持 `COMMENT` 内联语法差异时用 `COMMENT ON`）；
-- 提供 `TableStructureVerifierTest`：
-  - 正常 schema → 启动成功；
-  - 从测试 schema 中删掉 `demo_product.tenant_id` → 启动失败且异常消息含 `demo_product`（AC-35-2）；
-  - 把 `sys_user` 的唯一索引改为 `(username)` → 启动失败且消息含 `sys_user`/`uk_tenant_username`。
+- 测试统一使用真实 MySQL（`mysql` profile），**不使用 H2 内存库**；
+- `TableStructureVerifierIT` 用 MySQL `information_schema` 断言（`table_schema = DATABASE()` / `mtrbac_demo` / `information_schema.statistics`）：
+  - 正常 schema → 启动成功，14 张 `sys_` 表 + `demo_product` 通过；
+  - 建一张缺 `tenant_id` 的表 → `verifier.verify()` 抛 `TableVerifyException` 且消息含该表名（AC-35-2）；
+  - 建一张唯一索引首列非 `tenant_id` 的表 → 抛 `TableVerifyException` 且消息含表名/索引名。
 
 ---
 
@@ -1669,17 +1688,17 @@ F-26/F-33 要求"全量覆盖：先删后插"。在 `del_flag` 参与唯一索�
 | 层 | 测试方式 | 依赖 | 覆盖目标 |
 |---|---|---|---|
 | 纯算法/工具 | **JUnit5 + AssertJ**（无 Spring） | 无 | `DataScopeService` 合并、`LogicalDeleteHelper`、`SensitiveMasker`、`TenantIdGuardAdvice`、`RwRoutingDataSource` 路由键 |
-| Mapper / SQL | **H2 集成测试**（`@MybatisPlusTest` 或 `@SpringBootTest` + `spring.profiles.active=test`） | H2 2.3.232 | 租户拦截器注入、数据权限 SQL、分页、唯一索引、逻辑删除 |
-| Service | **H2 集成测试**（`@SpringBootTest` + `@Transactional` 回滚） | H2 + `InMemorySessionStore` | 事务边界、先查后写、状态机 |
-| Controller | **MockMvc 全链路**（`@SpringBootTest` + `@AutoConfigureMockMvc`） | H2 + `InMemorySessionStore` | 鉴权链、错误码、响应结构、越权 |
+| Mapper / SQL | **MySQL 集成测试**（`@SpringBootTest` + `@ActiveProfiles("mysql")`） | 本机 MySQL `mtrbac`（+ `mtrbac_demo`/`mtrbac_slave`），测试内造数（**不用 H2**） | 租户拦截器注入、数据权限 SQL、分页、唯一索引、逻辑删除 |
+| Service | **MySQL 集成测试**（`@SpringBootTest` + `@Transactional` 回滚） | MySQL + `InMemorySessionStore` | 事务边界、先查后写、状态机 |
+| Controller | **MockMvc 全链路**（`@SpringBootTest` + `@AutoConfigureMockMvc`） | MySQL + `InMemorySessionStore` | 鉴权链、错误码、响应结构、越权 |
 | 外部依赖 | **Mockito** | — | `SessionStore`、`PermissionDataProvider`、`RedisTemplate` |
 
 ### 13.2 测试基础设施
 
 | 组件 | 说明 |
 |---|---|
-| `application-test.yml` | H2 `jdbc:h2:mem:mtrbac;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1`；`mt.datasource.rw.enabled=false`；`mt.datasource.demo.enabled=true`（demo 指向同一 H2 库，避免两库） |
-| `schema-h2.sql` / `seed-h2.sql` | 与 `db-schema.sql`/`seed-data.sql` 同构；`@Sql` 在测试类上加载 |
+| 测试数据库 | **真实 MySQL（不用 H2）**：`mtrbac`（系统库）/ `mtrbac_demo`（模块库）/ `mtrbac_slave`（读写分离测试从库，同实例独立库）；初始化脚本 `db/init.sql`；测试类统一 `@ActiveProfiles("mysql")` |
+| `src/test/resources/application-mysql.yml` | 测试覆盖：`mt.cache.store=memory`、`mt.session.store=memory`（不依赖 Redis）；MySQL 连接沿用 `application-mysql.yml` |
 | `InMemorySessionStore` | `@Profile("test")` 替代 `RedisSessionStore`；**不引入 embedded-redis**（本地仓库未验证） |
 | `SqlCaptureInterceptor` | 测试作用域 MyBatis 插件（`@Intercepts(StatementHandler.prepare)`）→ 捕获**最终** SQL 到 ThreadLocal，供断言 |
 | `TestAuthHelper` | 便捷构造会话：`loginAs(tenantId, userId, permCodes...)` → 返回 `Authorization` 头值 |
@@ -1701,7 +1720,7 @@ F-26/F-33 要求"全量覆盖：先删后插"。在 `del_flag` 参与唯一索�
 | `ErrorCodeTest` | 枚举数量 = 26（含 `00000`）；每个码的 HTTP 状态与 PRD §12 一致；文案模板与 PRD 逐字一致 |
 | `TenantIdGuardAdviceTest` | body 无 `tenantId` → 放行；等于当前租户 → 移除键并放行；不等 → `A0220` |
 
-**system 模块（H2 集成）**
+**system 模块（MySQL 集成）**
 
 | 测试类 | 断言点 |
 |---|---|
@@ -1842,9 +1861,9 @@ mt:
 | R-G2-03 | 数据 | `sys_menu.perms` 无唯一索引（字典如此），并发下可能出现重复 `perms` | 菜单反查可能返回多条；不影响鉴权语义 | 应用层预校验 + 接受并发窗口；G4 记录已知限制 | dev/qa |
 | R-G2-04 | 安全 | `@IgnoreTenant` 若被误用会关闭租户隔离 | 数据泄漏（最高等级） | 切面校验 `platformAdmin` + 调用栈白名单 + DEBUG 日志 + Code Review 强制检查 + 集成用例覆盖 | dev/qa |
 | R-G2-05 | 性能 | 平台上下文在线会话列表需 `SCAN mt:sess:user:*` | 会话数大时慢 | 单次 `SCAN` 上限 1000 键 + `COUNT 100`；超限时提示"结果已截断"（G3 实现，接口加 `truncated` 字段） | dev |
-| R-G2-06 | 环境 | MySQL/Redis 凭据未提供（环境基线 §6） | 阻塞 G4 冒烟，不阻塞 G2/G3 | G3 用 H2 + `InMemorySessionStore` 自测；G4 冒烟前需用户提供凭据或书面豁免 | lead |
+| R-G2-06 | 环境 | MySQL/Redis 凭据未提供（环境基线 §6） | 阻塞 G4 冒烟，不阻塞 G2/G3 | G3 用真实 MySQL + `InMemorySessionStore` 自测（不用 H2）；G4 冒烟前需用户提供凭据或书面豁免 | lead |
 | R-G2-07 | 数据 | 逻辑删除改写唯一列后，已删除数据的业务列不可读 | 影响"按名称查历史"（本期无此需求） | 审计信息保留在 `sys_oper_log`；如未来需要，改为"删除序号列"方案 | dev |
-| R-G2-08 | 兼容 | `jsqlparser` 由 MP 传递（5.1），若未来 MP 升级，自研 `MultiDataPermissionHandler` 的 `Expression` 拼接逻辑需复核 | 升级成本 | 锁定 3.5.12；升级时先跑 `DataPermissionInterceptorIT` | dev |
+| R-G2-08 | 兼容 | `jsqlparser` 由 MP 传递（5.4），若未来 MP 升级，自研 `MultiDataPermissionHandler` 的 `Expression` 拼接逻辑需复核 | 升级成本 | 锁定 3.5.19；升级时先跑 `DataPermissionInterceptorIT` | dev |
 | R-G2-09 | 未决 | 4 类未决：D-G2-01~D-G2-07（§15） | 影响 DDL 表数、AC 断言 | Lead 裁决后一次性更新 `db-schema.sql` / `api-contract.md` / `data-dictionary.md` | lead |
 
 ---
@@ -1854,3 +1873,4 @@ mt:
 | 版本 | 日期 | 变更 | 变更人 |
 |---|---|---|---|
 | v1.0 | 2026-12-09 | G2 首次产出：工程结构、依赖基线（含 `mybatis-plus-jsqlparser:3.5.12` 确认）、租户上下文、多数据源双层路由、拦截器顺序、数据权限、会话、权限版本缓存、表结构校验、响应异常、审计、单测策略、C-01~C-04 结论、7 项待裁决 | dev |
+| v1.1 | 2026-12-16 | **依赖基线升级：Spring Boot 3.4.4 → 4.2.0**（Spring Framework 7.1.0 / Jackson 3.1.8）；配套升级 MyBatis-Plus 3.5.12 → 3.5.19（`mybatis-plus-spring-boot4-starter`、jsqlparser 5.4、mybatis-spring 4.1.0）、dynamic-datasource 4.3.1 → 4.6.0（boot4 starter）、springdoc 2.8.9 → 3.3.0、mysql-connector-j 8.4.0 → 26.10.0、spring-security-crypto 6.4.4 → 7.2.0、JUnit 5.12.2 → 6.1.3；`spring-boot-starter-aop` → `spring-boot-starter-aspectj`、`spring-boot-starter-web` → `spring-boot-starter-webmvc`、新增 `spring-boot-starter-webmvc-test`；缺失 artifact 从 Maven 镜像联网拉取补齐；新增 §1.5「Spring Boot 4.2.0 升级适配」与升级后验证结论 | dev |

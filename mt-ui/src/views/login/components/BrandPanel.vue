@@ -16,7 +16,7 @@
             :alt="brandProductName"
             class="brand-panel__logo-img"
           />
-          <el-icon v-else :size="22"><Setting /></el-icon>
+          <el-icon v-else :size="22"><IconMT /></el-icon>
         </span>
         <span class="brand-panel__product">{{ brandProductName }}</span>
       </div>

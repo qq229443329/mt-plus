@@ -3,9 +3,9 @@ package com.mt.system.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.mt.framework.core.BizException;
 import com.mt.framework.core.ErrorCode;
 import com.mt.framework.core.MtConstants;
@@ -502,7 +502,7 @@ public class TenantService {
         try {
             JsonNode config = objectMapper.readTree(json).get("config");
             if (config != null && config.isObject()) {
-                config.fields().forEachRemaining(e -> values.put(e.getKey(), e.getValue().asText()));
+                config.properties().forEach(e -> values.put(e.getKey(), e.getValue().asText()));
             }
         } catch (Exception e) {
             log.warn("租户参数解析失败，按未配置处理：tenantId={}", tenant.getTenantId(), e);

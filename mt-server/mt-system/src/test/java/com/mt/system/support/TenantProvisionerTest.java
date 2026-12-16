@@ -1,10 +1,14 @@
 package com.mt.system.support;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.mt.system.entity.SysMenu;
 import com.mt.system.entity.SysRole;
 import com.mt.system.mapper.SysMenuMapper;
 import com.mt.system.mapper.SysRoleMapper;
 import com.mt.system.mapper.SysRoleMenuMapper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +38,18 @@ import static org.mockito.Mockito.when;
 class TenantProvisionerTest {
 
     private static final long NEW_TENANT = 99L;
+
+    /**
+     * MyBatis-Plus 3.5.17 的 Lambda 条件构造器要求实体 TableInfo 已注册
+     * （纯 Mockito 单测没有 MyBatis 容器初始化，需手工注册，否则报
+     * {@code can not find lambda cache for this entity}）。
+     */
+    @BeforeAll
+    static void initLambdaCache() {
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
+        TableInfoHelper.initTableInfo(assistant, SysMenu.class);
+        TableInfoHelper.initTableInfo(assistant, SysRole.class);
+    }
 
     @Mock
     private SysMenuMapper menuMapper;

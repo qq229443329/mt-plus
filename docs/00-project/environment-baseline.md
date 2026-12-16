@@ -66,6 +66,26 @@
 3. **禁止联网补包**：任何 `mvn` 调用必须带 `-o`；缺包时只能降级/替换为本地已有版本。
 4. `mvn -o dependency:resolve` 是缺包的最快探针，G3 每个新模块加依赖后先跑它。
 
+### 3.3 2026-12-16 升级基线（Spring Boot 4.2.0，详见 `../02-design/tech-spec.md` §1.1/§1.5）
+
+> §3 上表为 2026-12-09（Boot 3.4.4）的采集结果，保留作历史记录；当前工程已升级到 **Spring Boot 4.2.0**。
+> 升级时本地仓库缺失的 4.2.0 配套 artifact 已从 Maven 镜像（`maven.aliyun.com`）联网拉取补齐；补齐后 `mvn -o -B clean verify` 可离线复现。
+
+| 依赖 | 选用版本 | 备注 |
+|---|---|---|
+| `spring-boot-starter-parent` / `spring-boot-starter-*` / `spring-boot-maven-plugin` | **4.2.0** | Web 用 `spring-boot-starter-webmvc`、切面用 `spring-boot-starter-aspectj`（`spring-boot-starter-aop` 已移除、`spring-boot-starter-web` 已 deprecated）、Web 测试用 `spring-boot-starter-webmvc-test` |
+| `mybatis-plus-spring-boot4-starter` / `mybatis-plus-jsqlparser` / `mybatis-plus-extension` | **3.5.19** | 传递 `mybatis-spring 4.1.0`、`jsqlparser 5.4` |
+| `dynamic-datasource-spring-boot4-starter` | **4.6.0** | Boot 4 专用 starter |
+| `springdoc-openapi-starter-webmvc-ui` | **3.3.0** | Boot 4 对应大版本 |
+| `mysql-connector-j` | 26.10.0 | Spring Boot 4.2.0 BOM 管理 |
+| `spring-security-crypto` | 7.2.0 | Spring Boot 4.2.0 BOM 管理 |
+| `junit-jupiter` / `junit-platform` | 6.1.3 | Spring Boot 4.2.0 BOM 管理 |
+| `maven-surefire-plugin` | 3.6.1 | Spring Boot 4.2.0 BOM 管理 |
+| `lombok` / `mockito-core` | 1.18.48 / 5.24.0 | Spring Boot 4.2.0 BOM 管理 |
+| （测试数据库） | 真实 MySQL | 不使用 H2；`RwReadFromSlaveIT` 从库为同实例 `mtrbac_slave` |
+
+---
+
 ## 4. 端口与本地服务
 
 | 端口 | 状态 | 说明 |

@@ -3,8 +3,8 @@ package com.mt.admin;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -42,7 +42,7 @@ class HttpErrorSemanticsIT {
     @Test
     @DisplayName("关闭文档时的探测路径（/v3/api-docs 若被关）也走 404 语义")
     void apiDocsPathSemantics() throws Exception {
-        // h2 profile 下 springdoc 默认开启，此处只验证"非 500"这一契约：
+        // mysql profile 下 springdoc 默认开启，此处只验证"非 500"这一契约：
         // 开启时 200，关闭时 404 —— 两者都不是 500
         int status = mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse().getStatus();
         org.assertj.core.api.Assertions.assertThat(status)

@@ -1,7 +1,7 @@
 package com.mt.system.support;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.mt.framework.spi.TenantMetaProvider;
 import com.mt.system.entity.SysTenant;
 import com.mt.system.mapper.SysTenantMapper;
@@ -56,7 +56,7 @@ public class TenantMetaProviderImpl implements TenantMetaProvider {
                 return Map.of();
             }
             Map<String, String> result = new LinkedHashMap<>();
-            config.fields().forEachRemaining(entry -> result.put(entry.getKey(), entry.getValue().asText()));
+            config.properties().forEach(entry -> result.put(entry.getKey(), entry.getValue().asText()));
             return result;
         } catch (Exception e) {
             log.warn("租户参数解析失败，回落平台默认值：tenantId={}, extJson={}", tenantId, tenant.getExtJson(), e);

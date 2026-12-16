@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.4</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -31,15 +31,10 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <mt.version>1.0.0</mt.version>
-        <mybatis-plus.version>3.5.12</mybatis-plus.version>
-        <dynamic-ds.version>4.3.1</dynamic-ds.version>
-        <springdoc.version>2.8.9</springdoc.version>
-        <mysql.version>8.4.0</mysql.version>
+        <mybatis-plus.version>3.5.19</mybatis-plus.version>
+        <dynamic-ds.version>4.6.0</dynamic-ds.version>
+        <springdoc.version>3.3.0</springdoc.version>
         <aws.sdk.version>2.29.45</aws.sdk.version>
-
-        <!-- 关键：Boot 3.4.4 默认 junit-platform-launcher 1.11.4 在本地仓库缺失，
-             覆盖为 5.12.2 以解析到 launcher 1.12.2（已实测存在） -->
-        <junit-jupiter.version>5.12.2</junit-jupiter.version>
     </properties>
 
     <dependencyManagement>
@@ -60,9 +55,10 @@
                 <version>${mt.version}</version>
             </dependency>
 
+            <!-- Spring Boot 4：MyBatis-Plus 必须改用 spring-boot4 专用 starter -->
             <dependency>
                 <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
                 <version>${mybatis-plus.version}</version>
             </dependency>
             <!-- 3.5.9+ 起 jsqlparser 能力被拆为独立 artifact：
@@ -81,7 +77,7 @@
 
             <dependency>
                 <groupId>com.baomidou</groupId>
-                <artifactId>dynamic-datasource-spring-boot3-starter</artifactId>
+                <artifactId>dynamic-datasource-spring-boot4-starter</artifactId>
                 <version>${dynamic-ds.version}</version>
             </dependency>
 
@@ -89,18 +85,6 @@
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
                 <version>${springdoc.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.springframework.security</groupId>
-                <artifactId>spring-security-crypto</artifactId>
-                <version>6.4.4</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.mysql</groupId>
-                <artifactId>mysql-connector-j</artifactId>
-                <version>${mysql.version}</version>
             </dependency>
 
             <dependency>

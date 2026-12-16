@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class PasswordEncoderTest {
 
-    /** seed-data.sql / seed-h2.sql 中 admin 的密码摘要 */
+    /** seed-data.sql 中 admin 的密码摘要 */
     static final String ADMIN_HASH = "$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2";
 
     static final String ADMIN_PLAIN = "admin123";

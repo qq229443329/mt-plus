@@ -1,13 +1,15 @@
-# mt-plus
-
-多租户 RBAC 通用管理框架（后端 + Vue3 管理端）。新业务只需新增 Maven 模块与业务表，即可复用租户隔离、会话认证、菜单/按钮权限、数据权限与多数据源路由，无需重复造轮子。
-
-| 项 | 说明 |
-|---|---|
-| 版本 | 1.0.0 |
-| 默认后端端口 | 8090 |
-| API 前缀 | `/api` |
-| 详细设计 | [`docs/`](docs/)（技术方案、接口契约、部署说明） |
+<p align="center">
+	<img alt="logo" src="./images/mt_logo.svg" width="200" height="200">
+</p>
+<h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">MT-PLUS v1.0.0</h1>
+<h4 align="center">多租户 RBAC 通用管理框架（后端 + Vue3 管理端）。新业务只需新增 Maven 模块与业务表，即可复用租户隔离、会话认证、菜单/按钮权限、数据权限与多数据源路由，无需重复造轮子。
+</h4>
+<p align="center">
+	<a href="https://gitee.com/mnxlk/mt-plus"><img src="https://gitee.com/mnxlk/mt-plus/badge/star.svg?theme=dark" alt="Gitee star"></a>
+	<a href="https://gitee.com/mnxlk/mt-plus/blob/master/LICENSE"><img src="https://img.shields.io/github/license/mashape/apistatus.svg"></a>
+	<a href="https://spring.io/projects/spring-boot"><img src="https://img.shields.io/badge/Spring%20Boot-4.2.0-green.svg" alt="Spring Boot"></a>
+	<a href="https://vuejs.org/"> <img src="https://img.shields.io/badge/Vue-3.5.45-green.svg" alt="Vue"></a>
+</p>
 
 ---
 
@@ -78,13 +80,13 @@ mt-admin → mt-system ──→ mt-framework
 | 类别 | 技术 | 版本（父 POM） |
 |---|---|---|
 | 语言 / 运行时 | Java | 17 |
-| 框架 | Spring Boot | 3.4.4 |
-| ORM | MyBatis-Plus | 3.5.12 |
-| 多数据源 | dynamic-datasource | 4.3.1 |
-| 文档 | springdoc-openAPI | 2.8.9 |
-| 数据库 | MySQL（驱动） | 8.4.0 |
-| 缓存 / 会话 | Redis（Lettuce） | Boot 3.4.4 体系 |
-| 密码 | BCrypt（spring-security-crypto） | 6.4.4 |
+| 框架 | Spring Boot | 4.2.0 |
+| ORM | MyBatis-Plus | 3.5.19 |
+| 多数据源 | dynamic-datasource | 4.6.0 |
+| 文档 | springdoc-openAPI | 3.3.0 |
+| 数据库 | MySQL（驱动） | 26.10.0 |
+| 缓存 / 会话 | Redis（Lettuce） | Boot 4.2.0 体系 |
+| 密码 | BCrypt（spring-security-crypto） | 7.2.0 |
 | 对象存储 | AWS SDK S3（兼容 MinIO 等） | 2.29.x |
 
 ### 前端（`mt-ui`）
@@ -258,6 +260,31 @@ mvn -B clean verify
 
 ---
 
-## 许可证
+## 演示图
 
-未单独声明时，以仓库内各模块及依赖组件的许可证为准。
+| ![登录](./images/登录.png)       | ![工作台](./images/工作台.png)   |
+|------------------------------|----------------------------|
+| ![租户管理](./images/租户管理.png)   | ![角色管理](./images/角色管理.png) |
+| ![用户管理](./images/用户管理.png)   | ![菜单管理](./images/菜单管理.png) |
+| ![部门管理](./images/部门管理.png)   | ![字典管理](./images/字典管理.png) |
+| ![系统设置](./images/系统设置.png)   | ![文件管理](./images/文件管理.png) |
+| ![存储配置](./images/存储配置.png)   | ![在线会话](./images/在线会话.png) |
+| ![登录日志](./images/登录日志.png)   | ![操作日志](./images/操作日志.png) |
+| ![个人中心](./images/个人中心.png)   | ![头像上传](./images/头像上传.png) |
+
+---
+
+## 捐赠
+
+如果觉得还不错，请作者喝杯咖啡吧☕️
+
+<table style="width: 100%; text-align: center">
+    <tr>
+        <td><img src="./images/微信支付.jpg" alt="微信支付" width="500"></td>
+        <td><img src="./images/支付宝支付.jpg" alt="微信支付" width="500"></td>
+    </tr>
+    <tr>
+        <td>微信支付</td>
+        <td>支付宝支付</td>
+    </tr>
+</table>

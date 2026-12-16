@@ -32,19 +32,19 @@ class TableStructureVerifierIT {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("正向：现有 13 张业务表全部通过（含 12 张 sys_ 表 + demo_product）")
+    @DisplayName("正向：现有业务表全部通过（含 14 张 sys_ 表 + demo_product）")
     void passesOnValidSchema() {
         assertThatCode(() -> verifier.verify()).doesNotThrowAnyException();
 
         Integer sysTables = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_name LIKE 'sys\\_%'
+                WHERE table_schema = DATABASE() AND table_name LIKE 'sys\\_%'
                 """, Integer.class);
         Integer demoTables = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_name LIKE 'demo\\_%'
+                WHERE table_schema = 'mtrbac_demo' AND table_name LIKE 'demo\\_%'
                 """, Integer.class);
-        assertThat(sysTables).isEqualTo(12);
+        assertThat(sysTables).isEqualTo(14);
         assertThat(demoTables).isEqualTo(1);
     }
 
@@ -102,14 +102,14 @@ class TableStructureVerifierIT {
         // 不以 tenant_id 为最左前缀 —— 正是 V-2 的豁免对象
         Integer tenantIdColumn = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = 'sys_tenant' AND column_name = 'tenant_id'
+                WHERE table_schema = DATABASE() AND table_name = 'sys_tenant' AND column_name = 'tenant_id'
                 """, Integer.class);
         assertThat(tenantIdColumn).isEqualTo(1);
 
         Integer nonTenantPrefixedUk = jdbcTemplate.queryForObject("""
-                SELECT COUNT(*) FROM information_schema.indexes
-                WHERE table_schema = 'public' AND table_name = 'sys_tenant'
-                  AND index_type_name = 'UNIQUE INDEX' AND index_name LIKE 'uk_tenant_%'
+                SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics
+                WHERE table_schema = DATABASE() AND table_name = 'sys_tenant'
+                  AND non_unique = 0 AND index_name LIKE 'uk_tenant_%'
                 """, Integer.class);
         assertThat(nonTenantPrefixedUk).isEqualTo(2);
 

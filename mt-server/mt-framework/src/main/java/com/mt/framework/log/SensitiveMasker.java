@@ -1,8 +1,8 @@
 package com.mt.framework.log;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -77,8 +77,7 @@ public final class SensitiveMasker {
         }
         if (node.isObject()) {
             ObjectNode object = (ObjectNode) node;
-            List<String> names = new java.util.ArrayList<>();
-            object.fieldNames().forEachRemaining(names::add);
+            List<String> names = new java.util.ArrayList<>(object.propertyNames());
             for (String name : names) {
                 if (isSensitive(name)) {
                     object.put(name, MASK);
