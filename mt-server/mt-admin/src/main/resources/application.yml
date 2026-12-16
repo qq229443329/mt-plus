@@ -45,7 +45,8 @@ spring:
           type: com.zaxxer.hikari.HikariDataSource
           url: ${MT_DB_URL:jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
           username: ${MT_DB_USER:root}
-          password: ${MT_DB_PASSWORD:}
+          # 与 application-mysql.yml 对齐；勿单独使用无默认的 MT_DB_PASSWORD（空 env 会导致 Hikari 无密码）
+          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}"
           driver-class-name: com.mysql.cj.jdbc.Driver
           hikari:
             maximum-pool-size: 20

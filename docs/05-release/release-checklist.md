@@ -16,7 +16,7 @@
 | 后端可执行 jar | `mt-server/mt-admin/target/mt-admin-1.0.0.jar` | Spring Boot fat jar，无需外置 Tomcat；在 `mt-server/` 下 `mvn -o -B clean package` |
 | 前端构建产物 | `mt-plus/mt-ui/dist/` | 47 个文件 / 1813.9 KB，静态部署 |
 | 建表脚本 | `docs/02-design/db-schema.sql` | 15 张表（14 `sys_*` + 1 `demo_product`，含 OSS） |
-| 初始化数据 | `docs/02-design/seed-data.sql` | 平台租户 + admin + 48 菜单 + 4 角色 + 98 授权 |
+| 初始化数据 | `docs/02-design/seed-data.sql` | 平台租户 + admin + **63** 菜单 + 4 角色 + **128** 模板授权 |
 | 测试数据（禁止生产） | `docs/02-design/seed-test-data.sql`、`seed-test-data-demo.sql` | 仅测试环境 |
 | 部署说明 | `docs/03-dev/deployment-notes.md` | 运维用 |
 | 运维手册 | `docs/03-dev/ops-runbook.md` | 故障处置 |

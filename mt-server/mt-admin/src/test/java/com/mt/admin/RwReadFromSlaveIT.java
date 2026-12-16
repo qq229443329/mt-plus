@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.dynamic.datasource.slave.type=com.zaxxer.hikari.HikariDataSource",
         "spring.datasource.dynamic.datasource.slave.url=jdbc:mysql://127.0.0.1:3306/mtrbac_slave?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false",
         "spring.datasource.dynamic.datasource.slave.username=${MT_DB_USER:root}",
-        "spring.datasource.dynamic.datasource.slave.password=${MT_DB_PASSWORD:}",
+        "spring.datasource.dynamic.datasource.slave.password=${MT_MYSQL_PASSWORD:Yxl06@@Mysql}",
         "spring.datasource.dynamic.datasource.slave.driver-class-name=com.mysql.cj.jdbc.Driver",
         "spring.datasource.dynamic.datasource.slave.hikari.maximum-pool-size=2",
         "spring.datasource.dynamic.datasource.slave.hikari.initialization-fail-timeout=-1"

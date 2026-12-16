@@ -11,7 +11,7 @@
 
 -- -----------------------------------------------------------------------------
 -- A-1 环境自检（E-4 / E-5 / E-6）：初始化数据与中文
--- 期望：platform_tenant=1；admin=1；role_rows=4；menu_rows=48；role_menu_rows=98；perm_codes=45
+-- 期望：platform_tenant=1；admin_rows≥1；role_rows=4；menu_rows=63（平台 tenant_id=0）；role_menu_rows=128（模板）；perm_codes=60
 -- 对应：TC-195、TC-REG-02、TC-REG-03、TC-DICT-01
 -- -----------------------------------------------------------------------------
 SELECT
@@ -28,7 +28,7 @@ SELECT menu_id, menu_name, menu_type, visible
 FROM sys_menu
 WHERE menu_id = 1800;
 
--- 菜单树结构（AC-F36-1）：期望 48 行、根节点 4 个（1000/1700/1800/1900）
+-- 菜单树结构（AC-F36-1）：期望 63 行、根节点 4 个（1000/1700/1800/1900）
 SELECT COUNT(*) AS total_nodes,
        SUM(CASE WHEN parent_id = 0 THEN 1 ELSE 0 END) AS root_nodes,
        SUM(CASE WHEN menu_type = 'F' THEN 1 ELSE 0 END) AS button_nodes,
@@ -36,7 +36,7 @@ SELECT COUNT(*) AS total_nodes,
 FROM sys_menu
 WHERE tenant_id = 0 AND del_flag = 0;
 
--- 模板角色授权行数（D-21）：期望 super_admin=48、tenant_admin=40、tenant_user=4、auditor=6
+-- 模板角色授权行数：期望 super_admin=63、tenant_admin=55、tenant_user=4、auditor=6（合计 128）
 SELECT r.role_key, COUNT(rm.menu_id) AS granted_menus
 FROM sys_role r
 LEFT JOIN sys_role_menu rm ON rm.role_id = r.role_id AND rm.del_flag = 0

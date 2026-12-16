@@ -9,7 +9,7 @@
 | 主责 | dev |
 | 上游依据 | `../01-product/prd.md`（§5 功能清单 64 条、§12 错误码）、`../01-product/permission-model.md`（§3.3 权限码 45 个、§6 鉴权链、§7 会话）、`../01-product/data-dictionary.md`（字段约束）、`../01-product/user-stories.md`（AC 断言） |
 | 关联交付物 | `./tech-spec.md`（决策依据）、`./db-schema.sql`、`./seed-data.sql` |
-| 覆盖度 | **PRD F-01~F-64 均有对应接口**；G3 扩展 **文件管理 / 系统设置 / 登录页品牌**，共 **82 个端点**（原 67 + 扩展 15；F-41/F-54/F-56 为纯前端能力，由 §2.3 契约支撑） |
+| 覆盖度 | **PRD F-01~F-64 均有对应接口**；G3 扩展 **文件管理 / 系统设置 / 登录页品牌**，共 **84 个端点**（原 67 + 扩展 15 + 租户菜单同步 2；F-41/F-54/F-56 为纯前端能力，由 §2.3 契约支撑） |
 
 ---
 
@@ -441,6 +441,8 @@ X-Session-Id: <sessionId>
 | T7 | DELETE | `/api/system/tenant/{tenantId}` | `system:tenant:remove` | F-05 |
 | T8 | GET | `/api/system/tenant/{tenantId}/config` | `system:tenant:config` | F-06 |
 | T9 | PUT | `/api/system/tenant/{tenantId}/config` | `system:tenant:config` | F-06 |
+| T10 | GET | `/api/system/tenant/{tenantId}/menu-sync/preview` | `system:tenant:edit` | 租户菜单同步预览 |
+| T11 | POST | `/api/system/tenant/{tenantId}/menu-sync` | `system:tenant:edit` | 按勾选同步模板菜单到租户 |
 
 ### T1 GET `/api/system/tenant/page` — 租户分页查询（F-01）
 
@@ -488,7 +490,7 @@ X-Session-Id: <sessionId>
 
 **响应 `data`**：`{ "tenantId": 3, "menuCopyCount": 48, "roleCopyCount": 3, "roleMenuCopyCount": 50 }`
 
-**同事务副作用**：① 复制 `tenant_id=0` 的 48 条菜单为副本（`menu_id` 自增新 ID ≥10000，`perms` 不变）；② 复制 `tenant_admin`/`tenant_user`/`auditor` 三个模板角色；③ 按模板授权范围写新租户 `sys_role_menu`（**40+4+6 = 50 行**，v1.1 起 `tenant_admin` 为 40 行，见 D-21）。**不创建部门、不创建管理员账号**（D-08）。
+**同事务副作用**：① 复制 `tenant_id=0` 的 **63** 条菜单为副本（`menu_id` 自增新 ID ≥10000，`perms` 不变）；② 复制 `tenant_admin`/`tenant_user`/`auditor` 三个模板角色；③ 按模板授权范围写新租户 `sys_role_menu`（**55+4+6 = 65 行**）。**不创建部门、不创建管理员账号**（D-08）。
 
 **错误码**：`A0200`、`A0201`、`A0220`、`A0101`（复制失败整体回滚）、`A0301`。
 

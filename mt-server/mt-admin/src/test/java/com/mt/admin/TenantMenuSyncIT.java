@@ -60,10 +60,10 @@ class TenantMenuSyncIT {
     }
 
     @Test
-    @DisplayName("删除租户副本中的「系统设置」菜单后，同步可补齐且菜单总数恢复为 50")
+    @DisplayName("删除租户副本中的「系统设置」菜单后，同步可补齐且菜单总数恢复为 63")
     void syncRestoresMissingTemplateMenus() throws Exception {
         Integer before = menuCount(TENANT_A);
-        assertThat(before).isEqualTo(50);
+        assertThat(before).isEqualTo(63);
 
         java.util.List<Long> settingsIds = jdbcTemplate.queryForList(
                 "SELECT menu_id FROM sys_menu WHERE tenant_id=? AND perms IN ('system:settings:list', 'system:settings:edit') AND del_flag='0'",
@@ -72,7 +72,7 @@ class TenantMenuSyncIT {
             jdbcTemplate.update("DELETE FROM sys_role_menu WHERE tenant_id=? AND menu_id=?", TENANT_A, menuId);
             jdbcTemplate.update("DELETE FROM sys_menu WHERE tenant_id=? AND menu_id=?", TENANT_A, menuId);
         }
-        assertThat(menuCount(TENANT_A)).isEqualTo(48);
+        assertThat(menuCount(TENANT_A)).isEqualTo(61);
 
         mockMvc.perform(get("/api/system/tenant/" + TENANT_A + "/menu-sync/preview")
                         .header("Authorization", "Session " + platformSid))
@@ -92,7 +92,7 @@ class TenantMenuSyncIT {
                 .andExpect(jsonPath("$.data.menusInserted").value(2))
                 .andExpect(jsonPath("$.data.grantsAdded").value(2));
 
-        assertThat(menuCount(TENANT_A)).isEqualTo(50);
+        assertThat(menuCount(TENANT_A)).isEqualTo(63);
     }
 
     @Test

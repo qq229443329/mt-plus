@@ -122,11 +122,11 @@ Test-Case -Id 'SM-06' -Title 'GET /auth/routers 返回 M/C 路由树且不含 F 
 }
 
 # ---------- 5. /auth/perms --------------------------------------------------
-Test-Case -Id 'SM-07' -Title 'GET /auth/perms 超管返回全部 45 个权限码' -Action {
+Test-Case -Id 'SM-07' -Title 'GET /auth/perms 超管返回全部 60 个权限码' -Action {
     $r = Invoke-Api -Method GET -Path '/auth/perms' -Headers $script:platform.AuthHeader
     $codes = @($r.Data)
-    $ok = ($r.Status -eq 200) -and ([string]$r.Code -eq '00000') -and ($codes.Count -eq 45)
-    Assert-True -Condition $ok -Expected 'HTTP 200 + code=00000 + 数组长度=45' -Actual ("HTTP {0} code={1} 长度={2}" -f $r.Status, $r.Code, $codes.Count) -Detail 'AC-23-4（permission-model §3.3 共 45 个）'
+    $ok = ($r.Status -eq 200) -and ([string]$r.Code -eq '00000') -and ($codes.Count -eq 60)
+    Assert-True -Condition $ok -Expected 'HTTP 200 + code=00000 + 数组长度=60' -Actual ("HTTP {0} code={1} 长度={2}" -f $r.Status, $r.Code, $codes.Count) -Detail 'AC-23-4（permission-model §3.3+§3.4 共 60 个）'
 }
 
 # ---------- 6. 租户列表与分页契约 -------------------------------------------

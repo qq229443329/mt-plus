@@ -6,7 +6,8 @@
 </h4>
 <p align="center">
 	<a href="https://gitee.com/mnxlk/mt-plus"><img src="https://gitee.com/mnxlk/mt-plus/badge/star.svg?theme=dark" alt="Gitee star"></a>
-	<a href="https://gitee.com/mnxlk/mt-plus/blob/master/LICENSE"><img src="https://img.shields.io/github/license/mashape/apistatus.svg"></a>
+	<a href="https://github.com/qq229443329/mt-plus"><img src="https://img.shields.io/github/stars/qq229443329/mt-plus" alt="GitHub Stars"></a>
+	<a href="https://gitee.com/mnxlk/mt-plus/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue"></a>
 	<a href="https://spring.io/projects/spring-boot"><img src="https://img.shields.io/badge/Spring%20Boot-4.2.0-green.svg" alt="Spring Boot"></a>
 	<a href="https://vuejs.org/"> <img src="https://img.shields.io/badge/Vue-3.5.45-green.svg" alt="Vue"></a>
 </p>
@@ -184,7 +185,7 @@ mvn -B clean package
 $env:MT_PROFILE = "mysql"
 $env:MT_DB_URL = "jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false"
 $env:MT_DB_USER = "root"
-$env:MT_DB_PASSWORD = "<你的密码>"
+$env:MT_MYSQL_PASSWORD = "<你的密码>"
 $env:MT_REDIS_HOST = "127.0.0.1"
 $env:MT_REDIS_PASSWORD = "<Redis 密码，无则留空>"
 $env:MT_REDIS_DATABASE = "5"

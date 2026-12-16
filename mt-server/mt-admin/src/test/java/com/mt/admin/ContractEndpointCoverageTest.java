@@ -48,9 +48,9 @@ class ContractEndpointCoverageTest {
             // B4 诊断端点：用于验证 @DS("demo") 真的切到模块库（连接级取证），非业务契约
             "GET /api/demo/product/db-name");
 
-    /** 契约表格行：| P1 | GET | `/api/profile` | ... | */
+    /** 契约表格行：| P1 | GET | `/api/profile` | ... |；G3 扩展含 SS1/OS1/OK1 等双字母前缀 */
     private static final Pattern ROW = Pattern.compile(
-            "^\\|\\s*([A-Z]\\d+)\\s*\\|\\s*(GET|POST|PUT|DELETE|PATCH)\\s*\\|\\s*`([^`]+)`");
+            "^\\|\\s*([A-Z]{1,2}\\d+)\\s*\\|\\s*(GET|POST|PUT|DELETE|PATCH)\\s*\\|\\s*`([^`]+)`");
 
     @Autowired
     private ApplicationContext applicationContext;

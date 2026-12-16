@@ -207,7 +207,7 @@ Get-ChildItem -Recurse -Include *.java,*.yml,*.sql,*.xml,*.md -File |
 | framework | `TenantIdGuardAdviceTest` | 6 | `A0220` 三分支、Map 入参同样拦截 |
 | framework | `InMemoryCacheStoreTest` | 5 | TTL/`-1`/`-2` 语义、SETNX、INCR |
 | framework | `PasswordEncoderTest` | 2 | seed 密文与 `admin123` 匹配 |
-| admin | `MtApplicationTests` | 8 | 上下文加载、48 菜单/45 权限码/98 授权行、D-21 字典授权 |
+| admin | `MtApplicationTests` | 8 | 上下文加载、**63** 菜单/**60** 权限码/**128** 模板授权、设置+OSS |
 | admin | `AuthFlowIT` | 8 | 验证码契约、一次性、`A0234`、`A0233` 不可区分、全链路、Cookie 兜底、`A0200` |
 | admin | `SessionLifecycleIT` | 5 | 登出→`A0230`、强制下线→`A0232`、并发 5 上限淘汰、滑动续期 |
 | admin | `TenantIsolationIT` | 5 | 租户隔离、无上下文拒绝、`A0303` 且会话保留、空菜单 |

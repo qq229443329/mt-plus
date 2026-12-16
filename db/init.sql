@@ -735,12 +735,11 @@ ON DUPLICATE KEY UPDATE
 -- =====================================================================================
 -- 5. 模板角色授权（data-dictionary.md §12.3）
 -- -------------------------------------------------------------------------------------
--- super_admin  : menu_id 1000-1913（含文件管理 1650-1666）
--- tenant_admin : 不含 1100 租户管理及其按钮 1101-1107；含文件管理/OSS；
---                       含 1600 字典管理 + 1601~1603，依据 Lead 裁决 D-21）→ 40 行
+-- super_admin  : menu_id 1000~1913（含 1640 设置、1650~1666 文件管理）  → 63 行
+-- tenant_admin : 不含 1100~1107；含字典/设置/OSS；含 1711 强制下线        → 55 行
 -- tenant_user  : 1800、1801、1900、1910（仅查看，不含 1911-1913）        → 4 行
 -- auditor      : 1700、1710、1720、1730、1800、1801（不含 1711 强制下线）→ 6 行
--- 合计 98 行。
+-- 合计 128 行。
 -- =====================================================================================
 
 -- 5.1 super_admin：模板菜单全集（1000~1913，已含 1650~1666）
@@ -750,7 +749,7 @@ FROM `sys_menu`
 WHERE `tenant_id` = 0 AND `del_flag` = '0' AND `menu_id` BETWEEN 1000 AND 1913
 ON DUPLICATE KEY UPDATE `del_flag` = '0', `create_by` = 0;
 
--- 5.2 tenant_admin：40 行
+-- 5.2 tenant_admin：55 行
 INSERT INTO `sys_role_menu` (`tenant_id`, `role_id`, `menu_id`, `create_by`, `create_time`, `del_flag`)
 SELECT 0, 2, `menu_id`, 0, NOW(), '0'
 FROM `sys_menu`
@@ -853,17 +852,17 @@ SET SESSION sql_mode = @OLD_SQL_MODE;
 --     SELECT role_id, role_key, data_scope, status FROM sys_role WHERE tenant_id = 0 AND del_flag='0' ORDER BY role_id;
 --     期望：1 super_admin/1/0、2 tenant_admin/1/0、3 tenant_user/5/0、4 auditor/5/0
 --
--- 9.4 平台模板菜单（含 OSS 后约 61 行，以 COUNT(*) 为准）
+-- 9.4 平台模板菜单 63 行（17 个 M/C + 46 个 F）
 --     SELECT COUNT(*) AS total,
 --            SUM(menu_type IN ('M','C')) AS mc_count,
 --            SUM(menu_type = 'F')        AS f_count
 --     FROM sys_menu WHERE tenant_id = 0 AND del_flag='0';
---     期望：total>=61（随功能扩展递增）
+--     期望：total=63, mc_count=17, f_count=46
 --
--- 8.5 权限码 45 个（去重后）
+-- 9.5 权限码 60 个（去重后）
 --     SELECT COUNT(DISTINCT perms) FROM sys_menu
 --     WHERE tenant_id = 0 AND del_flag='0' AND perms IS NOT NULL AND perms <> '';
---     期望：45
+--     期望：60
 --
 -- 8.6 权限码与 permission-model.md §3.3 逐条一致（差集应为 0 行）
 --     SELECT perms FROM sys_menu WHERE tenant_id=0 AND del_flag='0' AND perms IS NOT NULL
@@ -884,10 +883,10 @@ SET SESSION sql_mode = @OLD_SQL_MODE;
 --     );
 --     期望：0 行（脚本多出的码）——反向差集同样应 0 行（脚本缺的码）
 --
--- 8.7 模板角色授权 98 行（48 + 40 + 4 + 6）
+-- 9.7 模板角色授权 128 行（63 + 55 + 4 + 6）
 --     SELECT role_id, COUNT(*) FROM sys_role_menu
 --     WHERE tenant_id = 0 AND del_flag='0' GROUP BY role_id ORDER BY role_id;
---     期望：1→48、2→40、3→4、4→6，合计 98
+--     期望：1→63、2→55、3→4、4→6，合计 128
 --
 -- 8.8 admin 绑定 super_admin
 --     SELECT COUNT(*) FROM sys_user_role WHERE tenant_id=0 AND user_id=1 AND role_id=1 AND del_flag='0';

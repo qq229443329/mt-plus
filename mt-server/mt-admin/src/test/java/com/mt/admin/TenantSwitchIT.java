@@ -136,7 +136,7 @@ class TenantSwitchIT {
         assertThat(tenantRoots).allSatisfy(id -> assertThat(id).isGreaterThan(1913L));
 
         // 平台管理员进入租户后拥有该租户全部菜单权限（permission-model §2）
-        assertThat(perms(adminSid)).hasSize(45);
+        assertThat(perms(adminSid)).hasSize(60);
     }
 
     // ==================== ② 切回成功 ====================

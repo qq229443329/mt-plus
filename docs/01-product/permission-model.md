@@ -89,7 +89,7 @@
 | `switch` | 跨租户切换 | POST |
 | `forceLogout` | 强制下线 | DELETE |
 
-### 3.3 完整权限码清单（共 45 个）
+### 3.3 完整权限码清单（基线 45 个，G2/G3 PRD 核心）
 
 | # | 权限码 | 绑定菜单类型 | 说明 | 关联功能 |
 |---|---|---|---|---|
@@ -139,11 +139,33 @@
 | 44 | `demo:product:edit` | F | 示例商品编辑 | F-63 |
 | 45 | `demo:product:remove` | F | 示例商品删除 | F-63 |
 
+### 3.4 G3 扩展权限码（+15，与 §3.3 合计 **60**）
+
+> 系统设置、文件/OSS 能力在交付后并入主分支；初始化菜单见 [`./data-dictionary.md`](./data-dictionary.md) §12.4（`1640`~`1666`）。**超级管理员** `/auth/perms` 返回 **60** 个去重码（`MtApplicationTests` / `AuthFlowIT` 断言以此为准）。
+
+| # | 权限码 | 绑定菜单类型 | 说明 | 关联功能 |
+|---|---|---|---|---|
+| 46 | `system:settings:list` | C | 系统设置页（布局可读品牌等，GET 设置接口免码） | G3 系统设置 |
+| 47 | `system:settings:edit` | F | 保存租户品牌 / 锁屏策略 | G3 系统设置 |
+| 48 | `system:oss:list` | C | 已上传文件分页 | G3 文件管理 |
+| 49 | `system:oss:query` | F | 文件元数据查询 | G3 文件管理 |
+| 50 | `system:oss:upload` | F | 上传文件 | G3 文件管理 |
+| 51 | `system:oss:download` | F | 下载文件 | G3 文件管理 |
+| 52 | `system:oss:remove` | F | 删除文件 | G3 文件管理 |
+| 53 | `system:oss:config` | F | 进入存储配置（路由/抽屉） | G3 文件管理 |
+| 54 | `system:oss:config:list` | C | 存储配置分页（隐藏菜单） | G3 OSS 配置 |
+| 55 | `system:oss:config:query` | F | 配置详情 | G3 OSS 配置 |
+| 56 | `system:oss:config:add` | F | 新增存储配置 | G3 OSS 配置 |
+| 57 | `system:oss:config:edit` | F | 修改存储配置 | G3 OSS 配置 |
+| 58 | `system:oss:config:remove` | F | 删除存储配置 | G3 OSS 配置 |
+| 59 | `system:oss:config:test` | F | 连通性测试 | G3 OSS 配置 |
+| 60 | `system:oss:config:createBucket` | F | 创建存储桶（S3 兼容） | G3 OSS 配置 |
+
 约定：
 
 - **无权限码的操作**：登录、登出、验证码、修改本人密码（`/auth/*`、`/profile/password`）不设权限码，任何有效会话均可访问；但仍受 §6 认证与租户判定约束。
 - **超级管理员通配**：`tenant_id=0` 且角色 `role_key=super_admin` 的用户在权限判定中视为拥有全部权限码（实现为权限集合短路，不落库展开）。
-- 权限码变更必须同步更新：本表 → 初始化菜单脚本（F-61，见 [`./data-dictionary.md`](./data-dictionary.md) §12.4）→ 前端 `v-hasPerm` 使用点 → `user-stories.md` 用例。
+- 权限码变更必须同步更新：§3.3 / §3.4 → 初始化菜单脚本（F-61，见 [`./data-dictionary.md`](./data-dictionary.md) §12.4）→ 前端 `v-hasPerm` 使用点 → `user-stories.md` 用例。
 
 ---
 
@@ -312,7 +334,7 @@
 
 ## 10. 一致性自检清单（G1 冻结前必查）
 
-- [x] 权限码 45 个，全部出现在 `prd.md` 功能清单的某个功能上，且与初始化菜单（[`./data-dictionary.md`](./data-dictionary.md) §12.4）逐条对应。
+- [x] 权限码基线 45 个（§3.3）全部出现在 `prd.md` 功能清单的某个功能上；G3 扩展 15 个（§3.4）与初始化菜单 §12.4 逐条对应；**运行时全集 60 个**。
 - [x] 数据范围 5 类枚举值 1/2/3/4/5 与 `data-dictionary.md` 中 `sys_role.data_scope` 定义一致。
 - [x] 错误码 `A0230/A0232/A0236/A0301/A0302/A0303/A0304` 在 `prd.md` §12 有全量定义与文案。
 - [x] 三级隔离（L1/L2/L3）与 `prd.md` §3 用户角色描述一致。

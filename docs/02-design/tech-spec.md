@@ -178,8 +178,10 @@ MyBatis-Plus 自 3.5.9 起把 jsqlparser 相关能力从 `mybatis-plus-extension
 | A-7 | springdoc 2.x / dynamic-datasource boot3 starter 不适配 Boot 4 | 启动与运行时风险 | 升级为 springdoc **3.3.0**、dynamic-datasource **4.6.0（boot4 starter）**；`/v3/api-docs`、swagger-ui、`@DS` 路由实测正常 |
 | A-8 | 本地仓库原有 4.2.0 配套不完整（缺 junit 6.1.3、spring-security-crypto 7.2.0、mysql-connector-j 26.10.0、surefire 3.6.1 provider、webmvc/aspectj starter 等） | 离线解析失败 | **从外网 Maven 镜像拉取补齐本地仓库**（不降级使用旧版本）；补齐后 `mvn -o -B clean verify` 可离线复现 |
 
-**升级后验证（2026-12-16）**：`mvn -o -B clean verify`（需本机 MySQL/Redis，并设置 `MT_DB_PASSWORD`）。
-`mt-framework`（84 例）、`mt-system`（5 例）、`mt-demo` 全绿；`mt-admin` 140 例中剩余 7 个失败用例（`AuthFlowIT` 1、`MtApplicationTests` 2、`TenantMenuSyncIT` 1、`TenantSwitchIT` 1、`ContractEndpointCoverageTest` 2）为历史遗留（seed 行数与用例期望不一致 50/100 vs 63/128、契约文档未登记新增 OSS/settings 端点），非本次升级引入。
+**升级后验证（2026-12-16 初测 → 当日收齐）**：`mvn -o -B clean verify`（需本机 MySQL；集成测试使用 `memory` 会话/缓存，可不依赖 Redis）。
+- **环境**：数据源口令统一 `MT_MYSQL_PASSWORD`（`application.yml` / `application-mysql.yml`）；勿将 `MT_DB_PASSWORD` 设为空字符串，否则会覆盖默认口令导致 Hikari「using password: NO」。
+- **初测**：7 个 IT 失败（seed/契约与 `db/init.sql` 口径 63 菜单 / 60 权限码 / 128 授权行不一致、契约未解析 `SS1`/`OS1`、缺 T10/T11）。
+- **收齐后**：`mt-framework` 84 例、`mt-system` 5 例、`mt-demo` 全绿、`mt-admin` **140 例 0 失败**；`docs/02-design/seed-data.sql` v1.2 已与 `db/init.sql` 对齐。
 测试**不使用 H2**：`RwReadFromSlaveIT` 的从库为同实例 MySQL 独立库 `mtrbac_slave`（基线 3 例失败）；`TableStructureVerifierIT` 的元数据断言改为 MySQL `information_schema`（基线 2 例失败），本次升级一并修复。基线 9 failures + 3 errors → 当前 7 failures + 0 errors。
 
 ---
@@ -1736,7 +1738,7 @@ F-26/F-33 要求"全量覆盖：先删后插"。在 `del_flag` 参与唯一索�
 | `PermissionCacheIT` | 改角色授权 → `INCR` 版本（断言 Redis 键值 +1）；下次请求 `/auth/perms` 立即反映（AC-17-3/17-4）；删除角色 → 绑定用户权限立即回收（AC-19-2） |
 | `PermissionComputeIT` | 多角色权限去重并集；停用角色不贡献；`super_admin` 返回 45 个码（AC-23-4）；`/auth/perms` 长度=8 的场景（AC-23-2） |
 | `RouterApiIT` | 只返回 M/C（无 F，AC-23-1）；`visible=1` 仍下发（AC-23-5）；无授权 → `data=[]`（AC-23-3）；切换租户后重新计算 |
-| `TenantProvisionIT` | 新增租户 → `sys_menu` +48 且 `tenant_id=新ID`；`sys_role` +3；`sys_role_menu` 行数 = 40+4+6=**50**（AC-02-1，D-21 后 tenant_admin 为 40 行）；菜单副本 `menu_id ≥ 10000` 且 `perms` 与模板一致；模拟复制异常 → 整体回滚（AC-02-5） |
+| `TenantProvisionIT` | 新增租户 → `sys_menu` +**63** 且 `tenant_id=新ID`；`sys_role` +3；`sys_role_menu` 行数 = **55+4+6=65**（AC-02-1）；菜单副本 `menu_id ≥ 10000` 且 `perms` 与模板一致；模拟复制异常 → 整体回滚（AC-02-5） |
 | `LogicalDeleteIT` | 删除用户后 `username` 带 `_d` 后缀；重建同名用户成功；再次删除成功（三轮不冲突） |
 | `AssociationReviveIT` | 授权 → 撤销 → 再授权 → 再撤销，四轮无唯一键冲突；每轮 `del_flag=0` 行数正确 |
 | `TableStructureVerifierTest` | 正常 schema 启动成功；删 `tenant_id` → 启动失败且消息含表名（AC-35-2）；唯一索引首列非 `tenant_id` → 启动失败 |
@@ -1873,4 +1875,5 @@ mt:
 | 版本 | 日期 | 变更 | 变更人 |
 |---|---|---|---|
 | v1.0 | 2026-12-09 | G2 首次产出：工程结构、依赖基线（含 `mybatis-plus-jsqlparser:3.5.12` 确认）、租户上下文、多数据源双层路由、拦截器顺序、数据权限、会话、权限版本缓存、表结构校验、响应异常、审计、单测策略、C-01~C-04 结论、7 项待裁决 | dev |
+| v1.2 | 2026-12-16 | §1.5 升级验证收齐：`mvn -o -B verify` 全绿；IT/契约/seed-data v1.2 与 `db/init.sql`（63/60/128）对齐 | dev |
 | v1.1 | 2026-12-16 | **依赖基线升级：Spring Boot 3.4.4 → 4.2.0**（Spring Framework 7.1.0 / Jackson 3.1.8）；配套升级 MyBatis-Plus 3.5.12 → 3.5.19（`mybatis-plus-spring-boot4-starter`、jsqlparser 5.4、mybatis-spring 4.1.0）、dynamic-datasource 4.3.1 → 4.6.0（boot4 starter）、springdoc 2.8.9 → 3.3.0、mysql-connector-j 8.4.0 → 26.10.0、spring-security-crypto 6.4.4 → 7.2.0、JUnit 5.12.2 → 6.1.3；`spring-boot-starter-aop` → `spring-boot-starter-aspectj`、`spring-boot-starter-web` → `spring-boot-starter-webmvc`、新增 `spring-boot-starter-webmvc-test`；缺失 artifact 从 Maven 镜像联网拉取补齐；新增 §1.5「Spring Boot 4.2.0 升级适配」与升级后验证结论 | dev |

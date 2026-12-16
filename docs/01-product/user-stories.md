@@ -54,7 +54,7 @@
 
 | 编号 | 类型 | Given | When | Then |
 |---|---|---|---|---|
-| AC-02-1 | 正常流 | `admin` 在平台上下文 | 新增租户 `{tenantCode:"tenantC", tenantName:"租户C", status:"0"}` | HTTP 200，`code="00000"`；`sys_tenant` 新增 1 行（`del_flag=0`）；`sys_menu` 新增 48 行且 `tenant_id=新租户ID`；`sys_role` 新增 3 行（`role_key` 分别为 `tenant_admin`/`tenant_user`/`auditor`）；新租户 `sys_role_menu` 行数等于 3 个模板角色的授权行数之和 |
+| AC-02-1 | 正常流 | `admin` 在平台上下文 | 新增租户 `{tenantCode:"tenantC", tenantName:"租户C", status:"0"}` | HTTP 200，`code="00000"`；`sys_tenant` 新增 1 行（`del_flag=0`）；`sys_menu` 新增 **63** 行且 `tenant_id=新租户ID`；`sys_role` 新增 3 行（`role_key` 分别为 `tenant_admin`/`tenant_user`/`auditor`）；新租户 `sys_role_menu` 行数 = **65**（55+4+6） |
 | AC-02-2 | 异常流（编码冲突） | 已存在 `tenant_code=tenantA` | 新增租户 `{tenantCode:"tenantA", tenantName:"另一个A"}` | HTTP 409，`code="A0201"`，`msg="租户编码已存在，请更换后重试"`；`sys_tenant` 行数不变 |
 | AC-02-3 | 异常流（名称冲突） | 已存在 `tenant_name=租户A` | 新增租户 `{tenantCode:"tenantX", tenantName:"租户A"}` | HTTP 409，`code="A0201"`，`msg="租户名称已存在，请更换后重试"` |
 | AC-02-4 | 异常流（伪造租户） | `admin` 已登录 | 新增租户请求体额外携带 `"tenantId":2` | HTTP 400，`code="A0220"`，`msg="请求包含非法的租户标识"`；`sys_tenant` 无新增行 |
@@ -363,7 +363,7 @@
 | AC-23-1 | 正常流 | 用户被授权 `1000`（系统管理）+ `1200`（用户管理）+ `1201~1207` 按钮 | GET `/auth/routers` | HTTP 200；返回树含 `1000` 且其 children 含 `1200`；**返回结果中不存在任何 `menuType="F"` 节点** |
 | AC-23-2 | 正常流（权限码集合） | 同上 | GET `/auth/perms` | HTTP 200；数组长度为 8，包含 `system:user:list` 及 `1201~1207` 对应的 7 个按钮码 |
 | AC-23-3 | 异常流（无授权） | 用户所有角色均未授权任何菜单 | GET `/auth/routers` | HTTP 200，`data=[]`；前端展示文案"当前账号未分配任何菜单权限，请联系管理员" |
-| AC-23-4 | 正常流（超管全集） | `admin`（`super_admin`）登录 | GET `/auth/perms` | HTTP 200；数组包含全部 45 个权限码（与 [`./permission-model.md`](./permission-model.md) §3.3 数量一致） |
+| AC-23-4 | 正常流（超管全集） | `admin`（`super_admin`）登录 | GET `/auth/perms` | HTTP 200；数组包含全部 **60** 个权限码（[`./permission-model.md`](./permission-model.md) §3.3+§3.4） |
 | AC-23-5 | 正常流（隐藏菜单） | 菜单 `1800`（个人中心）`visible=1` | GET `/auth/routers` | 返回结果**包含** `1800`（可路由），前端侧边栏不渲染该项 |
 
 ### US-24 越权按钮不可见且接口必须拒绝
@@ -579,7 +579,7 @@
 | F-23 编辑用户 | AC-F23-2 | 异常流 | 同上 | 请求体含 `username="newname"` | HTTP 400，`code="A0205"`，`msg` 含 `username`；`username` 仍为 `a_dev` |
 | F-27 删除用户 | AC-F27-1 | 正常流 | `a_dev` 已停用（`status=1`）且有 1 条 `sys_user_role` | `a_admin` 删除 `a_dev` | HTTP 200；`sys_user(del_flag)=2`；该用户 `sys_user_role` 关联 `del_flag=2`；该用户会话键不存在 |
 | F-27 删除用户 | AC-F27-2 | 异常流 | `a_dev.status=0` | 删除 `a_dev` | HTTP 409，`code="A0202"`；`del_flag` 仍为 `0` |
-| F-36 菜单树查询 | AC-F36-1 | 正常流 | 租户 A 有 48 个菜单节点 | GET 菜单树（`tenant_id=1`） | HTTP 200；树含 4 个根节点（`1000`/`1700`/`1800`/`1900`）；返回节点包含 `menuType="F"` 的按钮节点；节点总数 = 48 |
+| F-36 菜单树查询 | AC-F36-1 | 正常流 | 租户 A 有 **63** 个菜单节点 | GET 菜单树（`tenant_id=1`） | HTTP 200；树含 4 个根节点（`1000`/`1700`/`1800`/`1900`）；返回节点包含 `menuType="F"` 的按钮节点；节点总数 = **63** |
 | F-36 菜单树查询 | AC-F36-2 | 异常流 | 用户无 `system:menu:list` | 调用菜单树接口 | HTTP 403，`code="A0301"` |
 | F-38 编辑菜单 | AC-F38-1 | 正常流 | 按钮节点 `1201`（`perms="system:user:query"`） | 修改 `menuName="用户查询"` | HTTP 200；DB 已更新；引用该权限码的用户的权限缓存被清除 |
 | F-38 编辑菜单 | AC-F38-2 | 异常流 | 菜单 `1200` 下有 7 个子节点 | 修改 `menuType` 为 `F` | HTTP 409，`code="A0204"`，`msg` 含"存在子节点"；`menu_type` 仍为 `C` |
@@ -596,7 +596,7 @@
 | F-58 全局异常 | AC-F58-1 | 异常流 | 触发未捕获运行时异常 | 调用接口 | HTTP 500，`code="A0100"`，`msg="系统繁忙，请稍后重试"`；响应体不含堆栈或 SQL |
 | F-58 全局异常 | AC-F58-2 | 异常流 | 触发唯一约束冲突 | 调用新增接口 | HTTP 409，`code="A0201"`；响应体不含数据库原始错误信息 |
 | F-59 OpenAPI | AC-F59-1 | 正常流 | 应用启动完成 | GET `/v3/api-docs` | HTTP 200；JSON 包含租户/用户/角色/菜单/部门/认证分组；GET `/swagger-ui/index.html` 返回 200 |
-| F-61 初始化脚本 | AC-F61-1 | 正常流 | 空库 | 执行建表脚本 + 初始化脚本 | 执行成功；`sys_tenant` 含 `tenant_id=0`；`sys_user` 含 `username='admin'`；`sys_role` 4 行；`sys_menu` 48 行 |
+| F-61 初始化脚本 | AC-F61-1 | 正常流 | 空库 | 执行建表脚本 + 初始化脚本 | 执行成功；`sys_tenant` 含 `tenant_id=0`；`sys_user` 含 `username='admin'`；`sys_role` 4 行；`sys_menu` **63** 行（平台模板） |
 | F-61 初始化脚本 | AC-F61-2 | 正常流（幂等） | 已执行过一次 | 再次执行两个脚本 | 执行成功；上述四张表行数不变 |
 | F-08 租户详情（P1） | AC-F08-1 | 正常流 | 租户 A 有 4 个用户、3 个角色、4 个部门 | `admin` GET 租户 A 详情 | HTTP 200；`data.userCount=4`、`roleCount=3`、`deptCount=4` |
 | F-17 个人资料（P1） | AC-F17-1 | 正常流 | `a_dev` 已登录 | 修改 `nickname="新昵称"`、`phone="13900000002"` | HTTP 200；DB 已更新 |
@@ -630,7 +630,7 @@
 ## 13. 与其它文档的一致性约定
 
 1. 本文所有错误码（`A0230`/`A0301`/`A0302`/`A0303`/`A0304`/`A0201`/`A0202`/`A0204`/`A0305`/`A0400` 等）的文案与 HTTP 状态，以 [`./prd.md`](./prd.md) §12 为准。
-2. 本文所有权限码以 [`./permission-model.md`](./permission-model.md) §3.3 为准（共 45 个）。
+2. 本文所有权限码以 [`./permission-model.md`](./permission-model.md) §3.3（基线 45）+ §3.4（扩展 15）为准（运行时全集 **60** 个）。
 3. 本文所有数据范围语义与合并规则以 [`./permission-model.md`](./permission-model.md) §5 为准。
-4. 本文所有字段约束与初始化数据（48 条菜单、4 个默认角色）以 [`./data-dictionary.md`](./data-dictionary.md) §12 为准。
+4. 本文所有字段约束与初始化数据（**63** 条菜单、4 个默认角色）以 [`./data-dictionary.md`](./data-dictionary.md) §12 为准。
 5. 若 G2 设计阶段调整了错误码或权限码，必须同步回改本文对应验收标准，并升版本号。

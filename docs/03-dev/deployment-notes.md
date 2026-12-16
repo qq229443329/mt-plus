@@ -24,7 +24,7 @@
 # ① mysql —— 单库共享 + Redis（最常见的生产形态）
 MT_PROFILE=mysql \
 MT_DB_URL='jdbc:mysql://<db-host>:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false' \
-MT_DB_USER='<user>' MT_DB_PASSWORD='<password>' \
+MT_DB_USER='<user>' MT_MYSQL_PASSWORD='<password>' \
 MT_REDIS_HOST='<redis-host>' MT_REDIS_PASSWORD='<password>' MT_REDIS_DATABASE=5 \
 java -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -jar mt-admin-1.0.0.jar
 
@@ -46,7 +46,8 @@ java -jar mt-admin-1.0.0.jar
 | 变量 | 何时必需 | 说明 |
 |---|---|---|
 | `MT_PROFILE` | 生产**必设** | `mysql` / `rw` / `full`；未设时 YAML 默认 `mysql`（DEP-8：仍须在发布单显式配置） |
-| `MT_DB_URL` / `MT_DB_USER` / `MT_DB_PASSWORD` | `mysql`/`rw`/`full` | `mysql`/`full` 下还有 `MT_DEMO_URL`（模块独立库） |
+| `MT_MYSQL_URL` / `MT_MYSQL_USER` / `MT_MYSQL_PASSWORD` | `mysql`/`rw`/`full` | 与 `application-mysql.yml` 一致；`MT_DB_URL`/`MT_DB_USER` 仍可读（兼容旧脚本）。**勿将 `MT_DB_PASSWORD` 设为空字符串** |
+| `MT_DEMO_URL` | `mysql`/`full` | 模块独立库 `mtrbac_demo` |
 | `MT_SLAVE_URL` | `rw`/`full` | 从库地址 |
 | `MT_REDIS_HOST` / `MT_REDIS_PASSWORD` / `MT_REDIS_DATABASE` | 多实例部署 | 见 §5 |
 | `MT_INTERNAL_SECRET` | **生产必须覆盖** | DEP-6 |
@@ -90,7 +91,7 @@ java -jar mt-admin-1.0.0.jar
 | 顺序 | 脚本 | 执行于哪个库 | 作用 | 是否必需 |
 |---|---|---|---|---|
 | 1 | `docs/02-design/db-schema.sql` | **`mtrbac`**（系统库） | 建 12 张 `sys_*` 表 + `demo_product` | **必需** |
-| 2 | `docs/02-design/seed-data.sql` | **`mtrbac`** | 平台租户 + `admin` + 模板菜单/角色（48 菜单 / 4 角色 / 98 授权） | **必需** |
+| 2 | `docs/02-design/seed-data.sql` | **`mtrbac`** | 平台租户 + `admin` + 模板菜单/角色（**63** 菜单 / 4 角色 / **128** 模板授权） | **必需** |
 | 3 | `docs/02-design/seed-test-data.sql` | **`mtrbac`** | 测试租户/部门/5 类数据范围账号 | 仅测试环境 |
 | 4 | `docs/02-design/seed-test-data-demo.sql` | **`mtrbac_demo`**（模块独立库） | 6 行示例商品 | 仅测试环境（`full` profile） |
 

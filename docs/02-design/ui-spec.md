@@ -9,7 +9,7 @@
 | 主责 | ui-design |
 | 上游依据 | [`../01-product/prd.md`](../01-product/prd.md)（功能与错误码文案，权威）、[`../01-product/permission-model.md`](../01-product/permission-model.md)（权限码与数据范围，权威）、[`../01-product/data-dictionary.md`](../01-product/data-dictionary.md)（§12.4 菜单树，权威）、[`../01-product/user-stories.md`](../01-product/user-stories.md)（异常场景）、[`../00-project/environment-baseline.md`](../00-project/environment-baseline.md)（§5 前端依赖硬约束） |
 | 并行交付 | `docs/02-design/tech-spec.md`、`api-contract.md`、`db-schema.sql`、`seed-data.sql`（由 dev 主责，本文不改动） |
-| 适用范围 | Vue 3 管理端全部页面（16 个页面、48 条菜单、45 个权限码） |
+| 适用范围 | Vue 3 管理端全部页面（含系统设置/文件管理；**63** 条菜单、**60** 个权限码） |
 | 变更方式 | 与 PRD 冲突以 PRD 为准；本文新增的文案见 §10，需 Lead 裁决后并入 |
 
 ## 0. 硬约束（实现前先读）
@@ -39,11 +39,11 @@
 
 ### 1.2 导航模型
 
-- **一级导航：左侧固定侧边栏**（可折叠），承载 48 条菜单树中的 `M`/`C` 节点，**按钮 `F` 节点永不进入导航**（permission-model §4.2）。
+- **一级导航：左侧固定侧边栏**（可折叠），承载 **63** 条菜单树中的 `M`/`C` 节点，**按钮 `F` 节点永不进入导航**（permission-model §4.2）。
 - **二级定位：顶栏面包屑**，格式 `首页 / {目录名} / {菜单名}`，最后一级不可点击。
 - **三级以内**：本系统最深层级 = 2（目录 → 菜单），不存在三级菜单，符合"层级不超过 3 层"的约束。
 - **个人中心**（`menu_id=1800`，`visible=1`）**不进侧边栏**，入口在顶栏用户下拉菜单（F-40 规则 4：隐藏菜单仍注册路由）。
-- **工作台**（`/dashboard`）为**静态路由**，不属于 48 条菜单树（原因见 §10 Q-UI-01），入口为顶栏左侧 Home 图标 + logo 点击。
+- **工作台**（`/dashboard`）为**静态路由**，不属于 63 条菜单树（原因见 §10 Q-UI-01），入口为顶栏左侧 Home 图标 + logo 点击。
 
 ### 1.3 三类视角的导航差异
 
@@ -58,7 +58,7 @@
 
 > 说明：`tenant_admin` 模板**未授权字典管理（1600）**，属 `data-dictionary.md` §12.3 既定事实，已列入 §10 Q-UI-04 供 Lead 确认。
 
-### 1.4 导航结构表（与 `data-dictionary.md` §12.4 的 48 条菜单树逐条对应）
+### 1.4 导航结构表（与 `data-dictionary.md` §12.4 的 63 条菜单树逐条对应；表内未单独列出 1640/1650 扩展行的以侧边栏实机为准）
 
 图例：`可见` 列 = `sys_menu.visible`（0 显示 / 1 隐藏）；角色列 `●` = 该角色被授权且侧边栏可见，`○` = 有路由但侧边栏不渲染，`—` = 无授权（路由也不下发）。`super_admin` 列恒为 ●/○。
 

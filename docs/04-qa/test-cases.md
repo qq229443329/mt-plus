@@ -184,7 +184,7 @@
 | TC-119 | AC-23-1 | P0 | 用户被授权 `1000`（系统管理）+ `1200`（用户管理）+ `1201~1207` 按钮 | 1) `GET /auth/routers` | HTTP 200；`code="00000"`；树含 `1000` 且其 `children` 含 `1200`；返回结果中**不存在任何 `menuType="F"` 节点**（递归遍历断言） |
 | TC-120 | AC-23-2 | P0 | 同上（已授权 `1000`+`1200`+`1201~1207`） | 1) `GET /auth/perms` | HTTP 200；`code="00000"`；数组长度 **8**；含 `system:user:list`（`1200` 这个 **C 类型**节点的 perms）及 `1201~1207` 对应的 7 个按钮码；**不包含** `system:user:add` 以外的未授权码。D-QA-04 裁决：`/auth/perms` 返回 **C+F 全部非空 perms** |
 | TC-121 | AC-23-3 | P1 | 用户所有角色均未授权任何菜单 | 1) `GET /auth/routers` | HTTP 200；`data=[]`；前端展示"当前账号未分配任何菜单权限，请联系管理员"（手工核对） |
-| TC-122 | AC-23-4 | P0 | `admin`（`super_admin`）已登录，当前租户菜单副本存在 | 1) `GET /auth/perms` | HTTP 200；数组**包含全部 45 个权限码**（与 `permission-model.md` §3.3 逐条比对，差集为空）；长度 45 |
+| TC-122 | AC-23-4 | P0 | `admin`（`super_admin`）已登录，当前租户菜单副本存在 | 1) `GET /auth/perms` | HTTP 200；数组**包含全部 60 个权限码**（`permission-model.md` §3.3+§3.4，差集为空）；长度 60 |
 | TC-123 | AC-23-5 | P2 | 菜单 `1800`（个人中心）`visible=1` | 1) `GET /auth/routers` | HTTP 200；返回结果**包含** `1800` 节点且 `meta.hidden=true`（可路由）；前端侧边栏不渲染该项（手工核对） |
 | TC-124 | AC-24-1 | P1 | `a_admin` 拥有 `system:user:add` | 1) 浏览器登录后打开用户管理页<br>2) 控制台执行 `document.querySelector('[data-perm="system:user:add"]')` | 返回非 `null`；按钮可点击并弹出新增表单 |
 | TC-125 | AC-24-2 | P0 | `a_dev` 无 `system:user:add` | 1) 打开用户管理页<br>2) 控制台执行 `document.querySelector('[data-perm="system:user:add"]')` | 返回 `null`（DOM 被移除，**不是** `display:none`）；同时 `document.querySelectorAll('[data-perm="system:user:add"]').length === 0` |
@@ -301,7 +301,7 @@
 | TC-192 | AC-F58-1 | P0 | 触发未捕获运行时异常（dev 提供探针端点或注入） | 1) 调用接口 | HTTP 500；`code="A0100"`；`msg="系统繁忙，请稍后重试"`（**固定文案**，P-06）；响应体不含堆栈、SQL、表名 |
 | TC-193 | AC-F58-2 | P0 | 触发唯一约束冲突（重复新增同名租户） | 1) 调用新增接口 | HTTP 409；`code="A0201"`；`msg` 为 PRD 文案；响应体不含数据库原始错误信息（无 `Duplicate entry`、无索引名） |
 | TC-194 | AC-F59-1 | P1 | 应用启动完成（非 prod profile） | 1) `GET /v3/api-docs`<br>2) `GET /swagger-ui/index.html` | 第 1 步 HTTP 200，JSON 含租户／用户／角色／菜单／部门／认证分组；第 2 步 HTTP 200 |
-| TC-195 | AC-F61-1 | P1 | 空库（仅 `mtrbac` 库，已确认无表） | 1) 执行 `db-schema.sql` + `seed-data.sql`（`--default-character-set=utf8mb4`）<br>2) 查四张表 | 执行成功；`sys_tenant` 含 `tenant_id=0`；`sys_user` 含 `username='admin'`；`sys_role` 4 行；`sys_menu` 48 行；`sys_user_role` 98 行；中文无乱码（`个人中心`） |
+| TC-195 | AC-F61-1 | P1 | 空库（仅 `mtrbac` 库，已确认无表） | 1) 执行 `db-schema.sql` + `seed-data.sql`（`--default-character-set=utf8mb4`）<br>2) 查表行数 | 执行成功；`sys_tenant` 含 `tenant_id=0`；`sys_user` 含 `username='admin'`；`sys_role` 4 行；`sys_menu` **63** 行（平台）；`sys_role_menu` 模板 **128** 行；中文无乱码（`个人中心`） |
 | TC-196 | AC-F61-2 | P1 | 已执行过一次（TC-195 之后） | 1) 再次执行两个脚本<br>2) 查四张表行数 | 执行成功（无主键／唯一键冲突）；`sys_tenant`／`sys_user`／`sys_role`／`sys_menu` 行数与第一次一致 |
 
 ---

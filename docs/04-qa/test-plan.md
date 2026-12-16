@@ -28,7 +28,7 @@
 
 | 覆盖 | 内容 |
 |---|---|
-| 在范围 | 35 个用户故事 / 196 条验收标准全覆盖（见 `test-cases.md` 覆盖率统计表）；64 个功能中 P0 56 + P1 7 + P2 1 全部有对应用例；25 个错误码 + `00000` 全部被至少一条用例断言；45 个权限码全部被越权矩阵引用；5 类数据范围各有用例；3 种数据源形态；12 张表初始化数据一致性 |
+| 在范围 | 35 个用户故事 / 196 条验收标准全覆盖（见 `test-cases.md` 覆盖率统计表）；64 个功能中 P0 56 + P1 7 + P2 1 全部有对应用例；25 个错误码 + `00000` 全部被至少一条用例断言；60 个权限码（§3.3+§3.4）全部被越权矩阵引用；5 类数据范围各有用例；3 种数据源形态；12 张表初始化数据一致性 |
 | 不在范围 | 性能压测（仅冒烟，不做容量规划）；浏览器兼容矩阵（只做 Chrome/Edge 手工抽查）；渗透测试（不做工具化扫描）；`docs/01-product`、`docs/02-design`、`mt-plus/`、`mt-plus/mt-ui/` 的任何修改（发现矛盾只登记，不改文档）；Java 单测编写（属 dev 职责，qa 只复核覆盖点） |
 
 ### 1.3 交付边界（本阶段）
@@ -72,8 +72,8 @@ dev 已交付 **114 个用例**（`dev-log.md` §6.1 61 + §6.2 41 + §6.3 B2 12
 | 8 | `@DS` 未配置 → 503 `A0110`（`strict:true` 生效） | `SafeRoutingDataSourceTest` 5 + `DemoUnavailableIT` 2 |
 | 9 | 启动期表结构校验 V-1~V-4（缺 `tenant_id` 点名表、唯一索引首列错点名索引） | `TableStructureVerifierIT` 4 |
 | 10 | 认证闭环（验证码一次性、`A0233` 不可区分、Cookie 兜底）、会话生命周期（`A0230`/`A0232`/并发 5 上限/滑动续期）、租户隔离（`A0303` 且会话保留） | `AuthFlowIT` 8 + `SessionLifecycleIT` 5 + `TenantIsolationIT` 5 |
-| 11 | 初始化数据 48 菜单 / 45 权限码 / 98 授权行（含 D-21 字典授权） | `MtApplicationTests` 8 |
-| 12 | **B2 新增**：越权矩阵 4 类全覆盖（跨租户 `A0302`、范围外 `A0304`、无权限码 `A0301`、伪造 `tenantId` `A0220`）+ 正向对照 + 列表静默过滤；租户开通 C-01（48 菜单 + 3 角色 + 50 授权行） | `CrossTenantAccessIT` 9 |
+| 11 | 初始化数据 **63** 菜单 / **60** 权限码 / **128** 授权行（含设置+OSS；`seed-data.sql` v1.2） | `MtApplicationTests` 8 |
+| 12 | **B2 新增**：越权矩阵 4 类全覆盖（跨租户 `A0302`、范围外 `A0304`、无权限码 `A0301`、伪造 `tenantId` `A0220`）+ 正向对照 + 列表静默过滤；租户开通 C-01（**63** 菜单 + 3 角色 + **65** 授权行） | `CrossTenantAccessIT` 9 |
 | 13 | **B2 新增**：防篡改前移到原始 JSON 扫描（数字/字符串 `tenantId`、null、非 JSON、空 body、Map 兜底） | `TenantIdGuardAdviceTest` 9（+3） |
 
 | # | 覆盖缺口（qa 要求补测，均在 B2~B4 范围内） | 影响 | 建议用例数 |
@@ -120,8 +120,8 @@ dev 已交付 **114 个用例**（`dev-log.md` §6.1 61 + §6.2 41 + §6.3 B2 12
 | E-2 | 启动日志无数据源异常 | 启动后检索日志 `CannotFindDataSourceException` | 0 命中 | P-01 |
 | E-3 | `strict` 已开启 | 检查 `spring.datasource.dynamic.strict` | `true`（所有 profile） | P-13 |
 | E-4 | 中文未乱码 | `SELECT menu_name FROM sys_menu WHERE menu_id=1800` | `个人中心` | P-02 |
-| E-5 | 初始化行数正确 | `SELECT COUNT(*)` 于 sys_menu / sys_role / sys_user_role | 48 / 4 / 98 | R-07 |
-| E-6 | 权限码数量 | `SELECT COUNT(DISTINCT perms) FROM sys_menu WHERE perms<>''` | 45 | R-07 |
+| E-5 | 初始化行数正确 | `SELECT COUNT(*)` 于 sys_menu / sys_role / sys_user_role | **63** / 4 / 1（admin 绑定） | R-07 |
+| E-6 | 权限码数量 | `SELECT COUNT(DISTINCT perms) FROM sys_menu WHERE perms<>''` | **60** | R-07 |
 | E-7 | 健康检查 | `GET /actuator/health` | `{"status":"UP"}` | AC-31-1 |
 | E-8 | Redis 会话库可用 | `PING`（db5） | `PONG`，且 `KEYS mt:sess:*` 为空（干净启动） | N-07 |
 
@@ -134,7 +134,7 @@ dev 已交付 **114 个用例**（`dev-log.md` §6.1 61 + §6.2 41 + §6.3 B2 12
 | 对象 | 取值 | 来源 |
 |---|---|---|
 | 平台租户 | `tenant_id=0`、`tenant_code=platform`、`status=0` | seed |
-| 超级管理员 | `user_id=1`、`admin`、角色 `super_admin`（45 权限码短路全集） | seed |
+| 超级管理员 | `user_id=1`、`admin`、角色 `super_admin`（**60** 权限码短路全集） | seed |
 | 租户 A / B | `tenant_id=1`（`tenantA`）/ `2`（`tenantB`），`status=0` | 由 `run-crud.ps1` 或手工按 F-02 开通 |
 | 租户 A 部门 | 总部 `1001` → 研发部 `1002` → 前端组 `1003`；市场部 `1004`（父 `1001`） | 造数脚本（`run-crud.ps1 -SeedDepts`） |
 | 租户 B 部门 | 总部 `2001` → 研发部 `2002` | 同上 |

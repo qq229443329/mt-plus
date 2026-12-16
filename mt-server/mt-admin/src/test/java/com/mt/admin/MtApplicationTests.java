@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 应用启动与初始化数据自检。
  * <p>
  * 使用 profile（memory 缓存/会话），验证：
- * 上下文可加载、schema+seed 可执行、50 条菜单 / 47 个权限码 / 100 行模板授权。
+ * 上下文可加载、schema+seed 可执行；口径与 {@code db/init.sql} 一致：63 条模板菜单 / 60 个权限码 / 128 行模板授权。
  *
  * @author shang
  */
@@ -67,7 +67,7 @@ class MtApplicationTests {
     }
 
     @Test
-    @DisplayName("50 条菜单 = 15 个 M/C + 35 个 F，去重权限码 47 个")
+    @DisplayName("63 条菜单 = 17 个 M/C + 46 个 F，去重权限码 60 个")
     void menusSeeded() {
         Integer total = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM sys_menu WHERE tenant_id = 0 AND del_flag = '0'", Integer.class);
@@ -81,21 +81,21 @@ class MtApplicationTests {
                 "SELECT COUNT(DISTINCT perms) FROM sys_menu WHERE tenant_id = 0 AND del_flag = '0' "
                         + "AND perms IS NOT NULL AND perms <> ''", Integer.class);
 
-        assertThat(total).isEqualTo(50);
-        assertThat(mc).isEqualTo(15);
-        assertThat(buttons).isEqualTo(35);
-        assertThat(perms).isEqualTo(47);
+        assertThat(total).isEqualTo(63);
+        assertThat(mc).isEqualTo(17);
+        assertThat(buttons).isEqualTo(46);
+        assertThat(perms).isEqualTo(60);
     }
 
     @Test
-    @DisplayName("模板角色授权 100 行（super_admin 50 / tenant_admin 42 / tenant_user 4 / auditor 6）")
+    @DisplayName("模板角色授权 128 行（super_admin 63 / tenant_admin 55 / tenant_user 4 / auditor 6）")
     void roleMenuSeeded() {
         Integer total = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM sys_role_menu WHERE tenant_id = 0 AND del_flag = '0'", Integer.class);
-        assertThat(total).isEqualTo(100);
+        assertThat(total).isEqualTo(128);
 
-        assertThat(countByRole(1)).isEqualTo(50);
-        assertThat(countByRole(2)).isEqualTo(42);
+        assertThat(countByRole(1)).isEqualTo(63);
+        assertThat(countByRole(2)).isEqualTo(55);
         assertThat(countByRole(3)).isEqualTo(4);
         assertThat(countByRole(4)).isEqualTo(6);
     }

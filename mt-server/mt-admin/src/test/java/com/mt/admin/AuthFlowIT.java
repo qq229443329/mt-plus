@@ -221,7 +221,7 @@ class AuthFlowIT {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode codes = readJson(perms).path("data");
-        assertThat(codes.size()).isEqualTo(47);
+        assertThat(codes.size()).isEqualTo(60);
         List<String> codeList = new ArrayList<>();
         codes.forEach(c -> codeList.add(c.asText()));
         assertThat(codeList).contains("system:user:add", "system:tenant:list", "demo:product:list",

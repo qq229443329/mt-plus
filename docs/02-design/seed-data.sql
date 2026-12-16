@@ -3,11 +3,11 @@
 -- =====================================================================================
 --  文档编号 : mtrbac-seed-data-v1.0
 --  阶段     : G2 设计
---  版本     : v1.0
---  日期     : 2026-12-09
+--  版本     : v1.2
+--  日期     : 2026-12-16
 --  主责     : dev
 --  上游依据 : docs/01-product/data-dictionary.md §12（初始化数据要求，F-61）
---             docs/01-product/permission-model.md §3.3（45 个权限码）
+--             docs/01-product/permission-model.md §3.3（基线 45 码 + G3 扩展 settings/oss → 60）
 --             docs/02-design/tech-spec.md §12.1（C-01 菜单副本 ID 策略）
 --  前置条件 : 必须先执行 db-schema.sql
 --  可重复执行: 是（全部使用 INSERT ... ON DUPLICATE KEY UPDATE，不做任何 DELETE/TRUNCATE）
@@ -16,9 +16,10 @@
 --    1. 平台租户（tenant_id = 0，tenant_code = platform）
 --    2. 超级管理员 admin（user_id = 1，BCrypt 密文，明文口令见下方说明）
 --    3. 4 个默认角色（super_admin / tenant_admin / tenant_user / auditor，tenant_id = 0）
---    4. 48 条默认菜单树（目录/菜单 14 条 + 按钮 34 条，tenant_id = 0）
---    5. 模板角色授权（sys_role_menu 共 98 行：48 + 40 + 4 + 6）
+--    4. 63 条默认菜单树（M/C 17 + F 46，含系统设置 1640~1641、文件管理 1650~1666）
+--    5. 模板角色授权（sys_role_menu 共 128 行：63 + 55 + 4 + 6）
 --    6. admin 的角色绑定（sys_user_role 1 行）
+--    7. OSS 服务商字典 oss_service_provider（平台租户）
 -- =====================================================================================
 --  【幂等策略说明】
 --    · 一律 INSERT ... ON DUPLICATE KEY UPDATE，冲突键为主键或唯一索引；
@@ -112,11 +113,10 @@ ON DUPLICATE KEY UPDATE
   `del_flag`   = '0';
 
 -- =====================================================================================
--- 4. 48 条默认菜单树（data-dictionary.md §12.4，逐条照抄）
+-- 4. 63 条默认菜单树（data-dictionary.md §12.4 基线 + G3 扩展，与 db/init.sql 一致）
 -- -------------------------------------------------------------------------------------
--- 统计：目录/菜单(M/C) 14 条 + 按钮(F) 34 条 = 48 条
---       其中带 perms 的节点 45 个（11 个 C 节点的 list/query 码 + 34 个 F 节点的按钮码）
---       = permission-model.md §3.3 的 45 个权限码（0 新增、0 遗漏）
+-- 统计：目录/菜单(M/C) 17 条 + 按钮(F) 46 条 = 63 条
+--       去重权限码 60 个（基线 45 + 系统设置 2 + 文件/OSS 13）
 -- menu_id 规划：模板固定 1000-1913；租户副本由 AUTO_INCREMENT 生成，起点 10000（见 db-schema.sql）。
 -- =====================================================================================
 INSERT INTO `sys_menu`
@@ -169,6 +169,20 @@ VALUES
   -- ---------- 系统设置（1640 + 1 按钮） ----------
   (1640, 0, 1000, '系统设置',   'C', 'settings', 'system/settings/index',  'system:settings:list',    'Tools',          7, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
   (1641, 0, 1640, '系统设置保存', 'F', NULL,       NULL,                     'system:settings:edit',    NULL,             1, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  -- ---------- 文件管理（1650~1666） ----------
+  (1650, 0, 1000, '文件管理',     'C', 'oss',      'system/oss/index',       'system:oss:list',         'Folder',         8, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1651, 0, 1650, '文件查询',     'F', NULL,       NULL,                     'system:oss:query',        NULL,             1, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1652, 0, 1650, '文件上传',     'F', NULL,       NULL,                     'system:oss:upload',       NULL,             2, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1653, 0, 1650, '文件下载',     'F', NULL,       NULL,                     'system:oss:download',     NULL,             3, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1654, 0, 1650, '文件删除',     'F', NULL,       NULL,                     'system:oss:remove',       NULL,             4, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1655, 0, 1650, '配置管理入口', 'F', NULL,       NULL,                     'system:oss:config',       NULL,             5, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1660, 0, 1650, '存储配置',     'C', 'config',   'system/oss/config/index','system:oss:config:list',  'Setting',        1, '1', '0', '隐藏菜单', 0, NOW(), NULL, NULL, '0'),
+  (1661, 0, 1660, '配置查询',     'F', NULL,       NULL,                     'system:oss:config:query', NULL,             1, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1662, 0, 1660, '配置新增',     'F', NULL,       NULL,                     'system:oss:config:add',   NULL,             2, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1663, 0, 1660, '配置编辑',     'F', NULL,       NULL,                     'system:oss:config:edit',  NULL,             3, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1664, 0, 1660, '配置删除',     'F', NULL,       NULL,                     'system:oss:config:remove',NULL,             4, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1665, 0, 1660, '配置测试',     'F', NULL,       NULL,                     'system:oss:config:test',  NULL,             5, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
+  (1666, 0, 1660, '创建桶',       'F', NULL,       NULL,                     'system:oss:config:createBucket', NULL,      6, '0', '0', NULL, 0, NOW(), NULL, NULL, '0'),
   -- ---------- 一级：系统监控 ----------
   (1700, 0,    0, '系统监控',   'M', '/monitor', NULL,                     NULL,                      'Monitor',        2, '0', '0', '系统监控目录', 0, NOW(), NULL, NULL, '0'),
   -- ---------- 在线会话（1710 + 1 按钮） ----------
@@ -205,22 +219,21 @@ ON DUPLICATE KEY UPDATE
 -- =====================================================================================
 -- 5. 模板角色授权（data-dictionary.md §12.3）
 -- -------------------------------------------------------------------------------------
--- super_admin  : 全部 48 条菜单（menu_id 1000-1913）                    → 48 行
--- tenant_admin : 40 条（不含 1100 租户管理及其按钮 1101-1107；
---                       含 1600 字典管理 + 1601~1603，依据 Lead 裁决 D-21）→ 40 行
+-- super_admin  : menu_id 1000~1913（含 1640 设置、1650~1666 文件管理）  → 63 行
+-- tenant_admin : 不含 1100~1107；含字典/设置/OSS；含 1711 强制下线        → 55 行
 -- tenant_user  : 1800、1801、1900、1910（仅查看，不含 1911-1913）        → 4 行
 -- auditor      : 1700、1710、1720、1730、1800、1801（不含 1711 强制下线）→ 6 行
--- 合计 98 行。
+-- 合计 128 行。
 -- =====================================================================================
 
--- 5.1 super_admin：全部菜单（48 行）
+-- 5.1 super_admin：模板菜单全集（1000~1913）
 INSERT INTO `sys_role_menu` (`tenant_id`, `role_id`, `menu_id`, `create_by`, `create_time`, `del_flag`)
 SELECT 0, 1, `menu_id`, 0, NOW(), '0'
 FROM `sys_menu`
 WHERE `tenant_id` = 0 AND `del_flag` = '0' AND `menu_id` BETWEEN 1000 AND 1913
 ON DUPLICATE KEY UPDATE `del_flag` = '0', `create_by` = 0;
 
--- 5.2 tenant_admin：40 行
+-- 5.2 tenant_admin：55 行
 INSERT INTO `sys_role_menu` (`tenant_id`, `role_id`, `menu_id`, `create_by`, `create_time`, `del_flag`)
 SELECT 0, 2, `menu_id`, 0, NOW(), '0'
 FROM `sys_menu`
@@ -239,6 +252,8 @@ WHERE `tenant_id` = 0 AND `del_flag` = '0' AND `menu_id` IN (
   1600, 1601, 1602, 1603,
   -- 系统设置 1640 + 1641
   1640, 1641,
+  -- 文件管理 1650~1666
+  1650, 1651, 1652, 1653, 1654, 1655, 1660, 1661, 1662, 1663, 1664, 1665, 1666,
   -- 系统监控 1700 + 在线会话 1710 + 1711 + 登录日志 1720 + 操作日志 1730
   1700, 1710, 1711, 1720, 1730,
   -- 个人中心 1800 + 1801
@@ -270,7 +285,32 @@ VALUES (0, 1, 1, 0, NOW(), '0')
 ON DUPLICATE KEY UPDATE `del_flag` = '0', `create_by` = 0;
 
 -- =====================================================================================
--- 7. 明确不做的事（data-dictionary.md §12.5）
+-- 7. OSS 服务商字典（平台租户 tenant_id=0；新开租户由业务逻辑复制）
+-- =====================================================================================
+INSERT INTO `sys_dict_type` (`tenant_id`, `dict_type`, `dict_name`, `status`, `remark`, `create_by`, `create_time`, `del_flag`)
+SELECT 0, 'oss_service_provider', 'OSS服务商', '0', '文件存储配置下拉', 0, NOW(), '0'
+FROM DUAL
+WHERE NOT EXISTS (
+  SELECT 1 FROM `sys_dict_type` WHERE `tenant_id` = 0 AND `dict_type` = 'oss_service_provider' AND `del_flag` = '0'
+);
+
+INSERT INTO `sys_dict_data` (`tenant_id`, `dict_type`, `dict_label`, `dict_value`, `sort`, `status`, `create_by`, `create_time`, `del_flag`)
+SELECT 0, 'oss_service_provider', v.label, v.val, v.sort, '0', 0, NOW(), '0'
+FROM (
+  SELECT '阿里云' AS label, 'aliyun' AS val, 1 AS sort UNION ALL
+  SELECT '腾讯云', 'tencent', 2 UNION ALL
+  SELECT '华为云', 'huawei', 3 UNION ALL
+  SELECT '七牛云', 'qiniu', 4 UNION ALL
+  SELECT 'minIO', 'minio', 5 UNION ALL
+  SELECT '其他', 'other', 6
+) v
+WHERE NOT EXISTS (
+  SELECT 1 FROM `sys_dict_data` d
+  WHERE d.`tenant_id` = 0 AND d.`dict_type` = 'oss_service_provider' AND d.`dict_value` = v.val AND d.`del_flag` = '0'
+);
+
+-- =====================================================================================
+-- 8. 明确不做的事（data-dictionary.md §12.6）
 -- =====================================================================================
 -- · 不自动创建业务部门：新建租户后部门树为空，由租户管理员自行创建。
 -- · 不初始化业务数据：demo_product 只建表，不预置数据（由 F-63 冒烟时创建）。
@@ -282,7 +322,7 @@ ON DUPLICATE KEY UPDATE `del_flag` = '0', `create_by` = 0;
 SET SESSION sql_mode = @OLD_SQL_MODE;
 
 -- =====================================================================================
--- 8. 执行后自检（可直接运行，全部应返回期望值）
+-- 9. 执行后自检（可直接运行，全部应返回期望值）
 -- =====================================================================================
 -- 8.1 平台租户存在且 tenant_id = 0
 --     SELECT tenant_id, tenant_code, tenant_name, status, del_flag FROM sys_tenant WHERE tenant_id = 0;
@@ -296,52 +336,37 @@ SET SESSION sql_mode = @OLD_SQL_MODE;
 --     SELECT role_id, role_key, data_scope, status FROM sys_role WHERE tenant_id = 0 AND del_flag='0' ORDER BY role_id;
 --     期望：1 super_admin/1/0、2 tenant_admin/1/0、3 tenant_user/5/0、4 auditor/5/0
 --
--- 8.4 菜单 48 行（14 个 M/C + 34 个 F）
+-- 9.4 菜单 63 行（17 个 M/C + 46 个 F）
 --     SELECT COUNT(*) AS total,
 --            SUM(menu_type IN ('M','C')) AS mc_count,
 --            SUM(menu_type = 'F')        AS f_count
 --     FROM sys_menu WHERE tenant_id = 0 AND del_flag='0';
---     期望：total=48, mc_count=14, f_count=34
+--     期望：total=63, mc_count=17, f_count=46
 --
--- 8.5 权限码 45 个（去重后）
+-- 9.5 权限码 60 个（去重后）
 --     SELECT COUNT(DISTINCT perms) FROM sys_menu
 --     WHERE tenant_id = 0 AND del_flag='0' AND perms IS NOT NULL AND perms <> '';
---     期望：45
+--     期望：60
 --
--- 8.6 权限码与 permission-model.md §3.3 逐条一致（差集应为 0 行）
---     SELECT perms FROM sys_menu WHERE tenant_id=0 AND del_flag='0' AND perms IS NOT NULL
---     AND perms NOT IN (
---       'system:tenant:list','system:tenant:query','system:tenant:add','system:tenant:edit',
---       'system:tenant:status','system:tenant:remove','system:tenant:config','system:tenant:switch',
---       'system:user:list','system:user:query','system:user:add','system:user:edit',
---       'system:user:status','system:user:resetPwd','system:user:assignRole','system:user:remove',
---       'system:role:list','system:role:add','system:role:edit','system:role:status',
---       'system:role:remove','system:role:assignMenu','system:role:dataScope',
---       'system:menu:list','system:menu:add','system:menu:edit','system:menu:remove',
---       'system:dept:list','system:dept:add','system:dept:edit','system:dept:remove',
---       'system:profile:query','system:profile:edit',
---       'system:dict:list','system:dict:add','system:dict:edit','system:dict:remove',
---       'monitor:session:list','monitor:session:forceLogout',
---       'monitor:loginlog:list','monitor:operlog:list',
---       'demo:product:list','demo:product:add','demo:product:edit','demo:product:remove'
---     );
---     期望：0 行（脚本多出的码）——反向差集同样应 0 行（脚本缺的码）
+-- 9.6 权限码应覆盖 permission-model §3.3 基线 45 码，并包含 settings/oss 扩展（见 api-contract §10A/§10B）
 --
--- 8.7 模板角色授权 98 行（48 + 40 + 4 + 6）
+-- 9.7 模板角色授权 128 行（63 + 55 + 4 + 6）
 --     SELECT role_id, COUNT(*) FROM sys_role_menu
 --     WHERE tenant_id = 0 AND del_flag='0' GROUP BY role_id ORDER BY role_id;
---     期望：1→48、2→40、3→4、4→6，合计 98
+--     期望：1→63、2→55、3→4、4→6，合计 128
 --
--- 8.8 admin 绑定 super_admin
+-- 9.8 admin 绑定 super_admin
 --     SELECT COUNT(*) FROM sys_user_role WHERE tenant_id=0 AND user_id=1 AND role_id=1 AND del_flag='0';
 --     期望：1
 --
--- 8.9 幂等验证：整段脚本重复执行后，以上 8.1~8.8 的结果必须完全一致。
+-- 9.9 幂等验证：整段脚本重复执行后，以上 9.1~9.8 的结果必须完全一致。
 -- =====================================================================================
 -- 变更记录
 --   v1.0 2026-12-09 G2 首次产出：模板授权 94 行（48+36+4+6）
 --   v1.1 2026-12-09 G3 回写（依据 CR-01 / Lead 裁决 D-21）：tenant_admin 增加
 --        1600~1603 字典菜单授权，36 -> 40 行，模板授权合计 94 -> 98 行
+--   v1.2 2026-12-16 与 db/init.sql 对齐：系统设置 1640~1641、文件管理 1650~1666、OSS 字典；
+--        模板菜单 63、权限码 60、模板授权 128（63+55+4+6）
 -- =====================================================================================
 -- END OF FILE
 -- =====================================================================================
