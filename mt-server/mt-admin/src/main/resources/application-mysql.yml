@@ -1,0 +1,91 @@
+# =====================================================================================
+#  mysql profile：真实 MySQL 8 + 真实 Redis（单库共享 + 模块独立库）
+# =====================================================================================
+#  【红线】只允许操作本项目的库：mtrbac（系统库）/ mtrbac_demo（示例模块库）。
+#         禁止对任何既有业务库执行 DDL/DML。
+#  【密码】含 @@ 特殊字符，YAML 里必须加引号，否则解析失败。
+#  【Redis】使用独立 db 索引（默认 5），禁止 db0（有既有业务 key）。
+# =====================================================================================
+spring:
+  datasource:
+    dynamic:
+      primary: master
+      # 必须 true：false 时未配置的库键会静默回落主库（DEP-1）
+      strict: true
+      datasource:
+        master:
+          type: com.zaxxer.hikari.HikariDataSource
+          url: ${MT_MYSQL_URL:jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+          username: ${MT_MYSQL_USER:root}
+          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}"
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            maximum-pool-size: 20
+            minimum-idle: 5
+            connection-timeout: 3000
+        # 业务模块独立库（F-47）：@DS("demo") 指向这里
+        demo:
+          type: com.zaxxer.hikari.HikariDataSource
+          url: ${MT_DEMO_URL:jdbc:mysql://127.0.0.1:3306/mtrbac_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+          username: ${MT_MYSQL_USER:root}
+          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}"
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            maximum-pool-size: 10
+            minimum-idle: 2
+            connection-timeout: 3000
+            # OBS-004：模块库"配置了但不可达"时不得拖垮整个应用。
+            # -1 = 懒初始化（启动期不校验连接），只在真正访问该模块时失败 → 503 A0110。
+            # 这是 F-47/D-25 的语义要求：可选模块库故障只影响该模块。
+            initialization-fail-timeout: -1
+  data:
+    redis:
+      host: ${MT_REDIS_HOST:127.0.0.1}
+      port: ${MT_REDIS_PORT:6379}
+      password: "${MT_REDIS_PASSWORD:yingxiangli123}"
+      # 独立 db 索引（禁止 db0）
+      database: ${MT_REDIS_DATABASE:5}
+      timeout: 3000ms
+      lettuce:
+        pool:
+          enabled: false
+  sql:
+    init:
+      # 生产/真实环境不自动初始化，由运维手工执行 db-schema.sql + seed-data.sql
+      mode: never
+
+mt:
+  cache:
+    store: redis
+  session:
+    store: redis
+  auth:
+    tombstone-seconds: 1800
+  security:
+    table-verify:
+      # demo_product 在独立库 mtrbac_demo，不参与 master 的必查清单
+      required-tables: sys_tenant,sys_user,sys_role,sys_menu,sys_dept,sys_user_role,sys_role_menu,sys_role_dept,sys_login_log,sys_oper_log,sys_dict_type,sys_dict_data,sys_oss_config,sys_oss
+      table-prefixes: sys_,biz_
+  datasource:
+    # 注意（BUG-006）：**不要**在这里写 rw.enabled=false！
+    # 激活 rw/full 时 profile 顺序为 [rw, mysql] → application-mysql.yml 后加载，
+    # 会把 application-rw.yml 里的 rw.enabled=true 覆盖回 false，导致读写分离静默失效。
+    # 该开关只在 application-rw.yml / application-full.yml 里显式打开。
+    demo:
+      enabled: true
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+# 生产建议：日志降到 INFO（默认 application.yml 为 DEBUG，便于本地排查）
+logging:
+  level:
+    com.mt: ${MT_LOG_LEVEL:INFO}
+
+springdoc:
+  api-docs:
+    # 生产可用 MT_SWAGGER_ENABLED=false 关闭；默认保留便于联调
+    enabled: ${MT_SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${MT_SWAGGER_ENABLED:true}

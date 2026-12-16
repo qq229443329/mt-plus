@@ -1,0 +1,135 @@
+server:
+  port: 8090
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  application:
+    name: mt-plus
+  profiles:
+    # DEP-8：不提供默认 profile！未显式指定则【启动即失败】（fail-fast），
+    # 绝不允许"静默跑在未声明 profile / 错误数据源上"。
+    # 必须显式：MT_PROFILE=mysql（或 rw / full）
+    active: ${MT_PROFILE:mysql}
+    # P-38：profile 组合只能在这里用 group 定义。
+    # Spring Boot 2.4+ **禁止**在 profile-specific 文件里写 spring.profiles.include
+    # （会抛 InvalidConfigDataPropertyException，导致 rw/full 直接起不来）。
+    # 语义：--spring.profiles.active=full → 展开为 full + mysql + rw
+    group:
+      rw: mysql
+      full: mysql,rw
+  jackson:
+    time-zone: Asia/Shanghai
+    default-property-inclusion: always
+  mvc:
+    throw-exception-if-no-handler-found: false
+  # -----------------------------------------------------------------------------------
+  # 数据源走 dynamic-datasource（逻辑库键 = master；B 阶段再加 demo 独立库与 master/slave）
+  # 注意：dynamic-datasource 的自动装配会把 DataSource 包成 DynamicRoutingDataSource，
+  #       若不配置 spring.datasource.dynamic.* 会启动失败（CannotFindDataSourceException）
+  # -----------------------------------------------------------------------------------
+  datasource:
+    dynamic:
+      primary: master
+      # 必须 true：dynamic-datasource 默认 false 时，未配置的逻辑库键会【静默回落到主库】，
+      # 既无法实现 F-47 的「模块库未配置 → 503 A0110」，又会导致"以为写独立库其实写主库"的数据错位
+      strict: true
+      datasource:
+        master:
+          type: com.zaxxer.hikari.HikariDataSource
+          url: ${MT_DB_URL:jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+          username: ${MT_DB_USER:root}
+          password: ${MT_DB_PASSWORD:}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            maximum-pool-size: 20
+            minimum-idle: 5
+            connection-timeout: 3000
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 生产环境请改为 org.apache.ibatis.logging.nologging.NoLoggingImpl
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      logic-delete-value: '2'
+      logic-not-delete-value: '0'
+
+springdoc:
+  # 生产可用开关（G5）：MT_SWAGGER_ENABLED=false 即可整体关闭文档与 UI
+  api-docs:
+    enabled: ${MT_SWAGGER_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${MT_SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+    operations-sorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # 只暴露健康与信息；不要 include: "*"
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      # K8s 探针分组：/actuator/health/liveness 与 /actuator/health/readiness
+      probes:
+        enabled: true
+
+mt:
+  # 缓存与会话存储：redis=多实例生产；memory=单实例/离线/测试
+  cache:
+    store: ${MT_CACHE_STORE:redis}
+  session:
+    store: ${MT_SESSION_STORE:redis}
+  auth:
+    header-name: Authorization
+    header-prefix: "Session "
+    cookie-name: MT_SID
+    default-timeout-seconds: 1800
+    default-max-concurrent: 5
+    default-login-fail-max: 5
+    default-lock-minutes: 10
+    captcha-ttl-seconds: 120
+    # 会话墓碑 TTL（D-QA-02）：默认 = 会话最大存活时长，必须有限
+    tombstone-seconds: ${MT_TOMBSTONE_SECONDS:1800}
+    captcha-enabled: true
+    last-access-write-interval-seconds: 60
+  internal:
+    secret: ${MT_INTERNAL_SECRET:change-me-in-prod}
+    timestamp-skew-seconds: 300
+
+logging:
+  level:
+    root: INFO
+    com.mt: ${MT_LOG_LEVEL:DEBUG}
+  # 日志目录（见 logback-spring.xml：控制台 + *-info.log + *-error.log）
+  file:
+    path: ${MT_LOG_PATH:./logs}
+  pattern:
+    # 控制台：短日期，便于肉眼扫
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n"
+    # 运行日志文件：INFO/WARN
+    file-info: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] [%thread] %logger{50} - %msg%n"
+    # 错误日志文件：ERROR+，pattern 内 %ex 由 logback 在 encoder 侧追加完整堆栈
+    file-error: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] [%thread] %logger{50} - %msg%n%ex{full}"
+  logback:
+    rollingpolicy:
+      # info 运行日志滚动
+      max-file-size: 100MB
+      max-history: 30
+      total-size-cap: 3GB
+      # error 错误日志滚动（默认保留更久）
+      error-max-file-size: 50MB
+      error-max-history: ${MT_LOG_ERROR_MAX_HISTORY:90}
+      error-total-size-cap: 5GB

@@ -1,0 +1,117 @@
+/**
+ * 设计令牌（ui-spec §6）——全部落地为 CSS 变量，前缀 --mtr-
+ * 约束：页面样式只允许引用令牌变量，禁止硬编码色值/像素（ui-spec §6.9 实现约束）
+ * 深色模式本期不做（D-20），后续只需新增 [data-theme="dark"] 覆盖块
+ */
+:root {
+  /* ===== §6.1(a) 品牌与语义色 ===== */
+  --mtr-brand-500: #2563eb;
+  --mtr-brand-600: #1d4fd8;
+  --mtr-brand-700: #1a44b8;
+  --mtr-brand-50: #eff4ff;
+  --mtr-brand-200: #bfd3fe;
+
+  --mtr-success: #16a34a;
+  --mtr-success-text: #15803d;
+  --mtr-success-light: #e8f6ed;
+
+  --mtr-warning: #d97706;
+  --mtr-warning-text: #b45309;
+  --mtr-warning-light: #fbf1e6;
+
+  --mtr-danger: #dc2626;
+  --mtr-danger-hover: #b01e1e;
+  --mtr-danger-light: #fce9e9;
+
+  --mtr-info: #64748b;
+  --mtr-info-light: #f0f1f3;
+
+  /* ===== §6.1(b) 中性色阶 ===== */
+  --mtr-text-primary: #1f2937;
+  --mtr-text-regular: #374151;
+  --mtr-text-secondary: #4b5563;
+  --mtr-text-placeholder: #9ca3af;
+
+  --mtr-border: #dcdfe6;
+  --mtr-border-light: #e5e7eb;
+  --mtr-border-lighter: #f2f4f7;
+
+  --mtr-bg-page: #f5f7fa;
+  --mtr-bg-container: #ffffff;
+
+  --mtr-fill-light: #f3f4f6;
+  --mtr-fill-lighter: #f9fafb;
+
+  --mtr-mask: rgba(17, 24, 39, 0.45);
+
+  /* 品牌色上的半透明白（G5：登录页品牌区图标底） */
+  --mtr-on-brand-soft: rgba(255, 255, 255, 0.18);
+  /* 品牌色上的文字色（主题系统会按主色深浅覆盖，ui-spec §12） */
+  --mtr-on-brand: #ffffff;
+
+  /* ===== §6.2 字号 / 字重 / 行高 ===== */
+  --mtr-font-h1: 600 20px/28px var(--mtr-font-family);
+  --mtr-font-h2: 600 16px/24px var(--mtr-font-family);
+  --mtr-font-body: 400 14px/22px var(--mtr-font-family);
+  --mtr-font-sm: 400 13px/20px var(--mtr-font-family);
+  --mtr-font-xs: 400 12px/18px var(--mtr-font-family);
+  --mtr-font-num: 600 24px/32px var(--mtr-font-family);
+
+  --mtr-font-size-h1: 20px;
+  --mtr-font-size-h2: 16px;
+  --mtr-font-size-body: 14px;
+  --mtr-font-size-sm: 13px;
+  --mtr-font-size-xs: 12px;
+  --mtr-font-size-num: 24px;
+
+  --mtr-font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC",
+    "Hiragino Sans GB", sans-serif;
+  --mtr-font-mono: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+
+  /* ===== §6.3 间距标尺（4/8 栅格） ===== */
+  --mtr-space-1: 4px;
+  --mtr-space-2: 8px;
+  --mtr-space-3: 12px;
+  --mtr-space-4: 16px;
+  --mtr-space-5: 20px;
+  --mtr-space-6: 24px;
+  --mtr-space-8: 32px;
+  --mtr-space-10: 40px;
+  --mtr-space-12: 48px;
+
+  /* ===== §6.4 圆角 / 阴影 / 边框 / 动效 ===== */
+  --mtr-radius-sm: 4px;
+  --mtr-radius-md: 6px;
+  --mtr-radius-lg: 8px;
+  --mtr-radius-xl: 12px;
+
+  --mtr-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --mtr-shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+  --mtr-shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12);
+  --mtr-shadow-focus: 0 0 0 2px rgba(37, 99, 235, 0.2);
+
+  --mtr-border-width: 1px;
+
+  --mtr-duration-fast: 150ms;
+  --mtr-duration-base: 250ms;
+  --mtr-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ===== §6.5 布局尺寸 ===== */
+  --mtr-sidebar-width: 220px;
+  --mtr-sidebar-width-collapsed: 64px;
+  --mtr-navbar-height: 56px;
+  --mtr-content-padding: 16px;
+  --mtr-content-max-width: 1600px;
+  --mtr-row-height: 48px;
+  --mtr-row-height-compact: 36px;
+  --mtr-table-header-height: 44px;
+  --mtr-pagination-height: 56px;
+  --mtr-dialog-padding: 24px;
+  --mtr-form-label-width: 96px;
+  --mtr-form-item-gap: 18px;
+  --mtr-login-card-width: 420px;
+
+  /* 表格行内边距（紧凑模式由 index.scss 覆盖） */
+  --mtr-cell-padding-y: 8px;
+  --mtr-cell-padding-x: 12px;
+}

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="多租户 RBAC 通用框架管理端" />
+    <link rel="icon" href="data:," />
+    <title>多租户 RBAC 管理平台</title>
+    <script>
+      /* 首屏防闪白（ui-spec §12）：在 CSS/JS 解析前就把主题属性打到 <html> 上。
+         数据来源与 Pinia 持久化 key（mtrb:theme）保持一致；解析失败则用默认值。 */
+      (function () {
+        try {
+          var raw = localStorage.getItem('mtrb:theme')
+          var s = raw ? JSON.parse(raw) : {}
+          var mode = s.mode || 'system'
+          var palette = s.palette || 'blue'
+          var custom = s.customBrand || ''
+          var resolved =
+            mode === 'dark' || mode === 'light'
+              ? mode
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+          var html = document.documentElement
+          html.setAttribute('data-theme', resolved)
+          html.setAttribute('data-palette', custom ? 'custom' : palette)
+          if (resolved === 'dark') html.classList.add('dark')
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light')
+          document.documentElement.setAttribute('data-palette', 'blue')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

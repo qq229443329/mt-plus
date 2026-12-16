@@ -1,0 +1,48 @@
+# Maven / Java
+target/
+*.jar
+!**/src/**/resources/**/*.jar
+*.jar.original
+*.class
+hs_err_pid*.log
+
+# Node / 前端
+/mt-ui/node_modules/
+/mt-ui/dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# 环境与密钥（勿提交）
+!.env.example
+
+# 运行期输出
+.tmp/
+logs/
+*.log
+*.log.err
+
+# QA 自动化产物（可本地重跑生成；证据摘要写在 execution-report.md）
+docs/04-qa/automation/reports/*
+!docs/04-qa/automation/reports/.gitkeep
+
+# 系统杂项
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*~
+
+# Cursor / 本地工具（可选）
+.cursor/

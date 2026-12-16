@@ -1,0 +1,86 @@
+# =============================================================================
+# redis-asserts.txt — G4 Redis 层断言清单（Redis 5.0.14.1 / db5）
+# 用途：PowerShell 脚本无法直连 Redis 时的补充断言；用例中凡涉及"会话键/墓碑键/
+#       权限版本号"的断言，在此逐条执行并留档（粘贴输出到 execution-report.md 证据链接）
+# 红线：只用 db5（-n 5）；禁止 FLUSHALL / FLUSHDB；清理只用 DEL 精确键
+# 连接：redis-cli -h 127.0.0.1 -p 6379 -n 5 -a <MTRBAC_REDIS_PASSWORD>
+#       （密码不写进文件，执行时由环境变量传入）
+# =============================================================================
+
+# ---------- A. 键命名约定（D-QA-03 已裁定统一 mtrbac:sess:*） ----------------
+# 会话键          mtrbac:sess:{ownerTenantId}:{sessionId}
+# 会话定位键      mtrbac:sess:loc:{sessionId}            → ownerTenantId
+# 用户会话索引    mtrbac:sess:user:{ownerTenantId}:{userId}   (ZSet, score=loginTimeMillis)
+# 被下线墓碑      mtrbac:sess:killed:{sessionId}         TTL 300s   → 401 A0232
+# 停用墓碑        mtrbac:sess:tomb:{sessionId}           TTL 1800s  → 401 A0236  (D-QA-02)
+# 权限版本        mtrbac:perm:ver:{tenantId}:{userId}
+# 权限缓存        mtrbac:perm:{tenantId}:{userId}:v{ver}          TTL 300s
+# 数据范围版本    mtrbac:ds:ver:{tenantId}:{userId}
+# 数据范围缓存    mtrbac:ds:{tenantId}:{userId}:v{ver}
+# 租户状态        mtrbac:tenant:status:{tenantId}                  TTL 60s
+# 租户参数        mtrbac:tenant:cfg:{tenantId}                     TTL 300s
+# 验证码          mtrbac:captcha:{captchaKey}                      TTL 120s
+# 登录失败计数    mtrbac:loginfail:{tenantId}:{username}
+# 登录锁定        mtrbac:loginlock:{tenantId}:{username}
+
+# ---------- B. 会话生命周期断言（TC-001/010/013/014/023/071/072/TC-SESS-01~03）
+# B-1 登录后：会话键存在且 TTL ≈ 1800（AC-05-1 / AC-07-1）
+EXISTS mtrbac:sess:1:<SESSION_ID>
+TTL    mtrbac:sess:1:<SESSION_ID>
+
+# B-2 定位键可反查租户（D-A-01 偏差）
+GET    mtrbac:sess:loc:<SESSION_ID>
+
+# B-3 用户会话索引（并发 5 上限，AC-08-1）
+ZRANGE mtrbac:sess:user:1:<USER_ID> 0 -1 WITHSCORES
+ZCARD  mtrbac:sess:user:1:<USER_ID>
+
+# B-4 登出后：会话键消失、**无墓碑**（AC-10-1 → 期望 A0230）
+EXISTS mtrbac:sess:1:<SESSION_ID>
+EXISTS mtrbac:sess:tomb:<SESSION_ID>
+EXISTS mtrbac:sess:killed:<SESSION_ID>
+
+# B-5 强制下线后：会话键消失、killed 墓碑存在、TTL≈300（AC-08-2 → 期望 A0232）
+EXISTS mtrbac:sess:1:<SESSION_ID>
+EXISTS mtrbac:sess:killed:<SESSION_ID>
+TTL    mtrbac:sess:killed:<SESSION_ID>
+
+# B-6 停用用户后：会话键消失、**tomb 墓碑存在**、TTL ≤1800（AC-15-1/15-2 → 期望 A0236）
+EXISTS mtrbac:sess:1:<SESSION_ID>
+EXISTS mtrbac:sess:tomb:<SESSION_ID>
+TTL    mtrbac:sess:tomb:<SESSION_ID>
+
+# B-7 墓碑过期后再访问应退回 A0230（TC-SESS-02）：可临时缩短 TTL 后等待
+#     （测试环境专用，勿在生产执行）
+TTL    mtrbac:sess:tomb:<SESSION_ID>
+# 过期后：
+EXISTS mtrbac:sess:tomb:<SESSION_ID>     # 期望 0
+# 此时用同一 sessionId 请求 /auth/me 应得 401 A0230
+
+# ---------- C. 权限/数据范围版本号（TC-PERM-01~03，≤5 秒生效硬指标） --------
+# C-1 变更前后取版本号，必须递增（角色授权 / 删角色 / 停用用户）
+GET  mtrbac:perm:ver:1:<USER_ID>
+GET  mtrbac:ds:ver:1:<USER_ID>
+
+# C-2 缓存键名含版本号，旧版本键由 TTL 自然回收
+KEYS mtrbac:perm:1:<USER_ID>:v*
+
+# ---------- D. 租户状态与参数（AC-28-2 立即生效 / AC-F06-1） ----------------
+GET  mtrbac:tenant:status:<TENANT_ID>     # 停用后应为 "1"，且键被立即 DEL 后重查
+TTL  mtrbac:tenant:cfg:<TENANT_ID>
+GET  mtrbac:tenant:cfg:<TENANT_ID>
+
+# ---------- E. 验证码一次性（AC-06-1/06-2） --------------------------------
+GET  mtrbac:captcha:<CAPTCHA_KEY>         # 登录成功后应不存在（一次性）
+TTL  mtrbac:captcha:<CAPTCHA_KEY>
+
+# ---------- F. 登录失败锁定（AC-09-1~09-5） --------------------------------
+GET  mtrbac:loginfail:1:<USERNAME>        # 失败计数；成功登录后应清空
+TTL  mtrbac:loginlock:1:<USERNAME>        # 锁定剩余秒；剩余分钟 = TTL/60 向上取整
+
+# ---------- G. 清理（仅测试数据，精确键） ----------------------------------
+# 会话与墓碑按具体 sessionId 删除；不要用 KEYS + DEL 通配批量删（易误删他人 key）
+DEL  mtrbac:sess:1:<SESSION_ID>
+DEL  mtrbac:sess:loc:<SESSION_ID>
+DEL  mtrbac:sess:tomb:<SESSION_ID>
+DEL  mtrbac:sess:killed:<SESSION_ID>

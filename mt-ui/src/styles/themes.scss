@@ -1,0 +1,181 @@
+/**
+ * 主题系统（ui-spec §12，G5 主题切换）
+ * 本文件是**唯一允许写具体色值**的样式文件（与 tokens.scss 同级地位）
+ * 结构：
+ *   1. 5 套预设配色的亮色品牌阶梯：html[data-palette='xxx']
+ *   2. 暗色中性令牌：html[data-theme='dark']
+ *   3. 暗色品牌阶梯：html[data-theme='dark'][data-palette='xxx']
+ * 自定义主色由 utils/color.js 推导后以**内联 CSS 变量**写到 <html>（优先级最高，无需本文件）
+ */
+
+/* ============ 品牌阶梯 mixin（与 utils/color.js 的算法一致：白/黑按比例线性混合） ============ */
+@mixin brand-ladder($base) {
+  --mtr-brand-500: #{$base};
+  --mtr-brand-50: #{mix(#ffffff, $base, 94%)};
+  --mtr-brand-200: #{mix(#ffffff, $base, 76%)};
+  --mtr-brand-600: #{mix(#000000, $base, 12%)};
+  --mtr-brand-700: #{mix(#000000, $base, 22%)};
+  --mtr-on-brand: #ffffff;
+
+  --el-color-primary: #{$base};
+  --el-color-primary-light-3: #{mix(#ffffff, $base, 30%)};
+  --el-color-primary-light-5: #{mix(#ffffff, $base, 50%)};
+  --el-color-primary-light-7: #{mix(#ffffff, $base, 70%)};
+  --el-color-primary-light-8: #{mix(#ffffff, $base, 80%)};
+  --el-color-primary-light-9: #{mix(#ffffff, $base, 90%)};
+  --el-color-primary-dark-2: #{mix(#000000, $base, 20%)};
+}
+
+/* 暗色：主色略提亮，浅色阶改为"向深底靠拢"（EP 暗色主题的既有做法） */
+@mixin brand-ladder-dark($base) {
+  $bright: mix(#ffffff, $base, 8%);
+  $surface: #161a20;
+  --mtr-brand-500: #{$bright};
+  --mtr-brand-50: #{mix($surface, $base, 88%)};
+  --mtr-brand-200: #{mix($surface, $base, 62%)};
+  --mtr-brand-600: #{mix(#ffffff, $base, 18%)};
+  --mtr-brand-700: #{mix(#ffffff, $base, 30%)};
+  --mtr-on-brand: #ffffff;
+
+  --el-color-primary: #{$bright};
+  --el-color-primary-light-3: #{mix(#000000, $base, 30%)};
+  --el-color-primary-light-5: #{mix(#000000, $base, 50%)};
+  --el-color-primary-light-7: #{mix(#000000, $base, 70%)};
+  --el-color-primary-light-8: #{mix(#000000, $base, 80%)};
+  --el-color-primary-light-9: #{mix(#000000, $base, 90%)};
+  --el-color-primary-dark-2: #{mix(#ffffff, $base, 20%)};
+}
+
+/* ============ 1. 亮色预设配色（默认 blue 与 tokens.scss 完全一致） ============ */
+html[data-palette='blue'] {
+  @include brand-ladder(#2563eb);
+}
+
+html[data-palette='graphite'] {
+  @include brand-ladder(#475569);
+}
+
+html[data-palette='jade'] {
+  @include brand-ladder(#0d9488);
+}
+
+html[data-palette='violet'] {
+  @include brand-ladder(#7c3aed);
+}
+
+html[data-palette='amber'] {
+  @include brand-ladder(#d97706);
+}
+
+/* ============ 2. 暗色中性令牌 ============ */
+html[data-theme='dark'] {
+  /* 我们的令牌 */
+  --mtr-bg-page: #0f1115;
+  --mtr-bg-container: #161a20;
+  --mtr-text-primary: #f3f4f6;
+  --mtr-text-regular: #d5d9df;
+  --mtr-text-secondary: #9ca3af;
+  --mtr-text-placeholder: #6b7280;
+
+  --mtr-border: #2b3138;
+  --mtr-border-light: #23282e;
+  --mtr-border-lighter: #1c2126;
+
+  --mtr-fill-light: #1b2026;
+  --mtr-fill-lighter: #191d22;
+
+  --mtr-mask: rgba(0, 0, 0, 0.62);
+
+  --mtr-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --mtr-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --mtr-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  --mtr-success: #22c55e;
+  --mtr-success-text: #4ade80;
+  --mtr-success-light: #10281a;
+  --mtr-warning: #f59e0b;
+  --mtr-warning-text: #fbbf24;
+  --mtr-warning-light: #2b1f0b;
+  --mtr-danger: #f87171;
+  --mtr-danger-hover: #fca5a5;
+  --mtr-danger-light: #2b1315;
+  --mtr-info: #94a3b8;
+  --mtr-info-light: #1e2329;
+
+  /* Element Plus 中性变量（EP 的 dark/css-vars.css 已给一套，这里与我们的令牌对齐） */
+  --el-bg-color: #161a20;
+  --el-bg-color-page: #0f1115;
+  --el-bg-color-overlay: #1b2026;
+  --el-text-color-primary: #f3f4f6;
+  --el-text-color-regular: #d5d9df;
+  --el-text-color-secondary: #9ca3af;
+  --el-text-color-placeholder: #6b7280;
+  --el-text-color-disabled: #4b5563;
+  --el-border-color: #2b3138;
+  --el-border-color-light: #23282e;
+  --el-border-color-lighter: #1c2126;
+  --el-border-color-extra-light: #191d22;
+  --el-fill-color: #1e2329;
+  --el-fill-color-light: #1b2026;
+  --el-fill-color-lighter: #191d22;
+  --el-fill-color-blank: #161a20;
+  --el-mask-color: rgba(0, 0, 0, 0.62);
+  --el-box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --el-box-shadow-light: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --el-box-shadow-lighter: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --el-disabled-bg-color: #1b2026;
+  --el-disabled-text-color: #6b7280;
+  --el-disabled-border-color: #2b3138;
+}
+
+/* ============ 3. 暗色品牌阶梯 ============ */
+html[data-theme='dark'][data-palette='blue'] {
+  @include brand-ladder-dark(#2563eb);
+}
+
+html[data-theme='dark'][data-palette='graphite'] {
+  @include brand-ladder-dark(#475569);
+}
+
+html[data-theme='dark'][data-palette='jade'] {
+  @include brand-ladder-dark(#0d9488);
+}
+
+html[data-theme='dark'][data-palette='violet'] {
+  @include brand-ladder-dark(#7c3aed);
+}
+
+html[data-theme='dark'][data-palette='amber'] {
+  @include brand-ladder-dark(#d97706);
+}
+
+/* ============ 4. 登录页品牌区（纯 CSS 渐变与几何装饰，ui-spec §13） ============ */
+html {
+  --mtr-brand-grad-from: var(--mtr-brand-600);
+  --mtr-brand-grad-to: var(--mtr-brand-700);
+  --mtr-brand-scrim: rgba(0, 0, 0, 0.22);
+  --mtr-brand-grid: rgba(255, 255, 255, 0.1);
+  --mtr-brand-glow: rgba(255, 255, 255, 0.22);
+  --mtr-brand-glow-2: rgba(255, 255, 255, 0.1);
+  --mtr-brand-ring: rgba(255, 255, 255, 0.16);
+  --mtr-brand-text: #ffffff;
+  --mtr-brand-text-soft: rgba(255, 255, 255, 0.84);
+  --mtr-brand-text-strong: rgba(255, 255, 255, 0.94);
+  /* 网格遮罩的渐隐 ramp（mask 颜色，非视觉色） */
+  --mtr-brand-mask-ramp: #000000;
+  --mtr-brand-mask-fade: transparent;
+}
+
+/* 暗色：渐变向近黑过渡，光斑/网格透明度降低，避免"亮底 + 暗表单"的割裂 */
+html[data-theme='dark'] {
+  --mtr-brand-grad-from: var(--mtr-brand-700);
+  --mtr-brand-grad-to: #0b0d11;
+  --mtr-brand-scrim: rgba(0, 0, 0, 0.34);
+  --mtr-brand-grid: rgba(255, 255, 255, 0.06);
+  --mtr-brand-glow: rgba(255, 255, 255, 0.13);
+  --mtr-brand-glow-2: rgba(255, 255, 255, 0.06);
+  --mtr-brand-ring: rgba(255, 255, 255, 0.09);
+  --mtr-brand-text: #ffffff;
+  --mtr-brand-text-soft: rgba(255, 255, 255, 0.8);
+  --mtr-brand-text-strong: rgba(255, 255, 255, 0.92);
+}

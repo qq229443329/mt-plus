@@ -1,0 +1,32 @@
+# =====================================================================================
+#  rw profile：共享库 + 主从读写分离（F-46）
+# =====================================================================================
+#  在 mysql profile 基础上追加 slave 数据源并启用读写分离。
+#  事务内强制走主库（R-04）；从库不可用 → 503 A0110，不降级（F-46 规则 3）。
+#  【注意】slave 需真实存在的从库实例；本机无第二实例时该 profile 仅用于配置演示，
+#         读写分离的**路由决策**已由 RwRoutingDataSourceTest 单测覆盖。
+# =====================================================================================
+spring:
+  datasource:
+    dynamic:
+      datasource:
+        slave:
+          type: com.zaxxer.hikari.HikariDataSource
+          url: ${MT_SLAVE_URL:jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+          username: ${MT_MYSQL_USER:root}
+          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}"
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            maximum-pool-size: 20
+            minimum-idle: 5
+            # 从库超时更短：快速失败，避免请求堆积
+            connection-timeout: 2000
+            # OBS-004：从库不可达不得拖垮启动，只在真正走从库时失败（F-46 规则 3 → 503 A0110）
+            initialization-fail-timeout: -1
+
+mt:
+  datasource:
+    rw:
+      enabled: true
+      # 写后读容差（毫秒）：主从异步复制时建议 500~1000；默认 0
+      lag-tolerance-ms: ${MT_RW_LAG_TOLERANCE_MS:0}

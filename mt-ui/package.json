@@ -1,0 +1,31 @@
+{
+  "name": "mt-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "多租户 RBAC 通用框架 - Vue3 管理端",
+  "scripts": {
+    "dev": "node node_modules/vite/bin/vite.js",
+    "build": "node node_modules/vite/bin/vite.js build",
+    "preview": "node node_modules/vite/bin/vite.js preview"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.2",
+    "@vueuse/core": "10.11.1",
+    "axios": "1.20.0",
+    "cropperjs": "^1.6.2",
+    "dayjs": "1.11.23",
+    "element-plus": "2.14.5",
+    "nprogress": "0.2.0",
+    "pinia": "2.3.1",
+    "pinia-plugin-persistedstate": "3.2.3",
+    "vue": "3.5.42",
+    "vue-i18n": "9.14.5",
+    "vue-router": "4.6.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "4.6.2",
+    "sass": "1.104.1",
+    "vite": "4.5.14"
+  }
+}

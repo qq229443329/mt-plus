@@ -1,0 +1,327 @@
+@use "./tokens.scss";
+@use "./element-override.scss";
+@use "./themes.scss";
+
+/* ===== 全局重置 ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--mtr-font-family);
+  font-size: var(--mtr-font-size-body);
+  line-height: 22px;
+  color: var(--mtr-text-regular);
+  background-color: var(--mtr-bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--mtr-brand-500);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--mtr-brand-600);
+}
+
+/* 焦点可见（ui-spec §8.4，禁止 outline:none） */
+:focus-visible {
+  outline: 2px solid var(--mtr-brand-500);
+  outline-offset: 2px;
+}
+
+/* ===== 滚动条美化（§8.2 第 3 条） ===== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--mtr-border);
+  border-radius: var(--mtr-radius-sm);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--mtr-text-placeholder);
+}
+
+::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+/* ===== 顶部进度条（nprogress）===== */
+#nprogress .bar {
+  background: var(--mtr-brand-500) !important;
+  height: 2px !important;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px var(--mtr-brand-500), 0 0 5px var(--mtr-brand-500) !important;
+}
+
+/* ===== 通用工具类 ===== */
+.mono {
+  font-family: var(--mtr-font-mono);
+}
+
+.text-secondary {
+  color: var(--mtr-text-secondary);
+}
+
+.text-placeholder {
+  color: var(--mtr-text-placeholder);
+}
+
+.text-warning {
+  color: var(--mtr-warning-text);
+}
+
+.text-danger {
+  color: var(--mtr-danger);
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gap-2 {
+  gap: var(--mtr-space-2);
+}
+
+/**
+ * 用 flex + gap 并排按钮时包一层，间距只走 gap（会去掉 EP 相邻按钮 margin-left）。
+ * 对话框底、表单区等仍用默认 EP 间距时不要用此类。
+ */
+.mtr-inline-buttons {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mtr-space-2);
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+/* ===== 页面骨架 ===== */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mtr-space-4);
+  flex: 1;
+  min-height: 0;
+}
+
+/* 内容区：卡片按内容自适应高度（G5：短表格不再把卡片拉满产生"大片白"），页面底部保持背景灰 */
+.app-main__inner {
+  min-height: 100%;
+}
+
+/* 列表页表格卡片：给一个下限高度，避免 3 行数据时卡片过扁 */
+.page-container > section.mtr-card:last-of-type {
+  min-height: 320px;
+}
+
+/* 卡片：白底 + 圆角 8 + 阴影 sm + 1px 极浅描边 + 内边距 16（§6.7 / G5） */
+.mtr-card {
+  background-color: var(--mtr-bg-container);
+  border-radius: var(--mtr-radius-lg);
+  box-shadow: var(--mtr-shadow-sm);
+  border: var(--mtr-border-width) solid var(--mtr-border-lighter);
+  padding: var(--mtr-space-4);
+}
+
+/* 空值统一占位（G5 §3.0(3)）：全站只用 `—` + 占位色 */
+.text-empty {
+  color: var(--mtr-text-placeholder);
+}
+
+/* 查询区 */
+.query-form.el-form--inline .el-form-item {
+  margin-right: var(--mtr-space-4);
+  margin-bottom: 0;
+}
+
+.query-form .el-input,
+.query-form .el-select {
+  width: 200px;
+}
+
+.query-form .el-date-editor {
+  width: 380px;
+}
+
+/* 工具栏：高 48（§3.0(1)） */
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  gap: var(--mtr-space-2);
+}
+
+.table-toolbar__left,
+.table-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--mtr-space-2);
+
+  /* 已有 gap，去掉 EP 默认 margin-left，避免双倍间距（勿写全局 .el-button + .el-button） */
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+.table-toolbar__count {
+  font: var(--mtr-font-sm);
+  color: var(--mtr-text-secondary);
+}
+
+/* 表格容器 */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* 分页器：高 56，右对齐，上边框（§6.5） */
+.table-pager {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: var(--mtr-pagination-height);
+  border-top: var(--mtr-border-width) solid var(--mtr-border-light);
+  margin-top: var(--mtr-space-2);
+}
+
+/* 错误态占位（§5.3，与空态视觉可区分） */
+.table-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mtr-space-3);
+  padding: var(--mtr-space-10) 0;
+  color: var(--mtr-text-secondary);
+}
+
+.table-error__icon {
+  color: var(--mtr-danger);
+}
+
+.table-error__title {
+  font: var(--mtr-font-h2);
+  color: var(--mtr-text-primary);
+}
+
+.table-error__desc {
+  font: var(--mtr-font-sm);
+  color: var(--mtr-text-secondary);
+}
+
+/* 表单内只读文本 */
+.form-static-text {
+  color: var(--mtr-text-regular);
+  line-height: 32px;
+}
+
+/* 空态容器 */
+.empty-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--mtr-space-8) 0;
+}
+
+/* 加载遮罩文案颜色 */
+.el-loading-spinner .el-loading-text {
+  color: var(--mtr-brand-500);
+  font: var(--mtr-font-sm);
+}
+
+/* ===== 紧凑模式（D-23）：行高 48 → 36 ===== */
+html.mtr-compact {
+  --mtr-cell-padding-y: 2px;
+}
+
+html.mtr-compact .el-table td.el-table__cell {
+  padding: 2px 0;
+  height: var(--mtr-row-height-compact);
+}
+
+html.mtr-compact .el-table th.el-table__cell {
+  height: 36px;
+}
+
+html.mtr-compact .el-table .cell {
+  line-height: 20px;
+}
+
+/* ===== 侧边栏折叠态浮层（flyout）样式（G5 第四轮，popper 被 teleport 到 body，需全局规则） ===== */
+.mtr-menu-popup {
+  padding: var(--mtr-space-1) 0;
+}
+
+.mtr-menu-popup .el-menu--popup {
+  padding: 0;
+  min-width: 180px;
+}
+
+.mtr-menu-popup .el-menu-item {
+  height: 40px;
+  line-height: 40px;
+  margin: 0 var(--mtr-space-1);
+  padding: 0 var(--mtr-space-3) !important;
+  border-radius: var(--mtr-radius-md);
+  font-size: var(--mtr-font-size-body);
+}
+
+.mtr-menu-popup .el-menu-item:hover {
+  background-color: var(--mtr-brand-50);
+  color: var(--mtr-brand-600);
+}
+
+.mtr-menu-popup .el-menu-item.is-active {
+  background-color: var(--mtr-brand-50);
+  color: var(--mtr-brand-600);
+  font-weight: 500;
+}
+
+/* ===== 尊重 prefers-reduced-motion（§6.10 禁止项） ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

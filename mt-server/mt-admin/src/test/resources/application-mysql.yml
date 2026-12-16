@@ -1,0 +1,11 @@
+# 集成测试覆盖：不依赖本机 Redis，会话/缓存走内存（库仍用 mysql profile 的 MySQL）
+mt:
+  cache:
+    store: memory
+  session:
+    store: memory
+
+management:
+  health:
+    redis:
+      enabled: false

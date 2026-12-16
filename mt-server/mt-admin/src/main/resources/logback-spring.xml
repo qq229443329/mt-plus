@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  三路日志分流（与 application.yml / 环境变量联动）：
+  1. CONSOLE     — 开发运维终端：跟随 logging.level.*（含 com.mt DEBUG）
+  2. INFO_FILE   — 运行日志文件：INFO、WARN（不含 ERROR）
+  3. ERROR_FILE  — 错误日志文件：仅 ERROR 及以上
+  目录：logging.file.path（MT_LOG_PATH，默认 ./logs）
+-->
+<configuration scan="true" scanPeriod="60 seconds">
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="mt-plus"/>
+    <springProperty scope="context" name="LOG_PATH" source="logging.file.path" defaultValue="./logs"/>
+
+    <springProperty scope="context" name="CONSOLE_LOG_PATTERN" source="logging.pattern.console"
+                    defaultValue="%d{HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n"/>
+    <springProperty scope="context" name="INFO_FILE_LOG_PATTERN" source="logging.pattern.file-info"
+                    defaultValue="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{50} - %msg%n"/>
+    <springProperty scope="context" name="ERROR_FILE_LOG_PATTERN" source="logging.pattern.file-error"
+                    defaultValue="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{50} - %msg%n%ex{full}"/>
+
+    <springProperty scope="context" name="INFO_MAX_FILE_SIZE" source="logging.logback.rollingpolicy.max-file-size"
+                    defaultValue="100MB"/>
+    <springProperty scope="context" name="INFO_MAX_HISTORY" source="logging.logback.rollingpolicy.max-history"
+                    defaultValue="30"/>
+    <springProperty scope="context" name="INFO_TOTAL_SIZE_CAP" source="logging.logback.rollingpolicy.total-size-cap"
+                    defaultValue="3GB"/>
+
+    <springProperty scope="context" name="ERROR_MAX_FILE_SIZE"
+                    source="logging.logback.rollingpolicy.error-max-file-size" defaultValue="50MB"/>
+    <springProperty scope="context" name="ERROR_MAX_HISTORY"
+                    source="logging.logback.rollingpolicy.error-max-history" defaultValue="90"/>
+    <springProperty scope="context" name="ERROR_TOTAL_SIZE_CAP"
+                    source="logging.logback.rollingpolicy.error-total-size-cap" defaultValue="5GB"/>
+
+    <!-- 控制台：不设级别过滤，由 logging.level.* 控制输出粒度 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 运行日志：INFO / WARN -->
+    <appender name="INFO_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/${APP_NAME}-info.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/archive/${APP_NAME}-info.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>${INFO_MAX_FILE_SIZE}</maxFileSize>
+            <maxHistory>${INFO_MAX_HISTORY}</maxHistory>
+            <totalSizeCap>${INFO_TOTAL_SIZE_CAP}</totalSizeCap>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${INFO_FILE_LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>INFO</level>
+        </filter>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level>
+            <onMatch>DENY</onMatch>
+            <onMismatch>NEUTRAL</onMismatch>
+        </filter>
+    </appender>
+
+    <!-- 错误日志：仅 ERROR+，带完整堆栈 -->
+    <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/${APP_NAME}-error.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/archive/${APP_NAME}-error.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>${ERROR_MAX_FILE_SIZE}</maxFileSize>
+            <maxHistory>${ERROR_MAX_HISTORY}</maxHistory>
+            <totalSizeCap>${ERROR_TOTAL_SIZE_CAP}</totalSizeCap>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${ERROR_FILE_LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>ERROR</level>
+        </filter>
+    </appender>
+
+    <!-- 文件落盘异步，避免磁盘 IO 拖慢请求线程；错误队列不丢弃 -->
+    <appender name="ASYNC_INFO_FILE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>1024</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>true</neverBlock>
+        <appender-ref ref="INFO_FILE"/>
+    </appender>
+
+    <appender name="ASYNC_ERROR_FILE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>512</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <includeCallerData>true</includeCallerData>
+        <appender-ref ref="ERROR_FILE"/>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_INFO_FILE"/>
+        <appender-ref ref="ASYNC_ERROR_FILE"/>
+    </root>
+</configuration>

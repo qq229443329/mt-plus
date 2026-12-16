@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.mt</groupId>
+        <artifactId>mt-server</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>mt-demo</artifactId>
+    <packaging>jar</packaging>
+    <name>mt-demo</name>
+    <description>接入示例：零改动权限内核即获得租户隔离/按钮权限/数据范围/读写分离</description>
+
+    <dependencies>
+        <!-- 只依赖 framework：证明"新模块接入零改动权限内核"（AC-35-5） -->
+        <dependency>
+            <groupId>com.mt</groupId>
+            <artifactId>mt-framework</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
