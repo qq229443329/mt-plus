@@ -35,11 +35,11 @@ Initialize-TestRun -BaseUrl $BaseUrl -RunName 'run-crud' -ReportDir $ReportDir
 # ---------- 造数标识（可重复执行的关键） ------------------------------------
 $suffix    = -join (1..6 | ForEach-Object { '0123456789abcdef'[(Get-Random -Maximum 16)] })
 $tenantCode = "qa$suffix"                  # 8 位，满足 ^[A-Za-z0-9_]{4,20}$
-$tenantName = "质量租户$suffix"             # 中文，2–60 位
-$deptRootName = "质量总部$suffix"
-$deptSubName  = "质量研发$suffix"
+$tenantName = "QA-Tenant-$suffix"            # ASCII（PS 5.1 JSON 中文易乱码）
+$deptRootName = "QA-HQ-$suffix"
+$deptSubName  = "QA-Dev-$suffix"
 $roleKey    = "qa_ops$suffix"              # 满足 ^[a-z][a-z0-9_]{1,99}$
-$roleName   = "质量运营$suffix"
+$roleName   = "QA-Ops-$suffix"
 $userName   = "qa_u$suffix"                # 9 位，满足 ^[A-Za-z0-9_]{3,30}$
 
 $ctx = @{
@@ -74,7 +74,7 @@ if ($null -eq $script:sess.platform) {
 }
 
 # ---------- 2. 建租户（含菜单副本与默认角色） -------------------------------
-Test-Case -Id 'CR-02' -Title '新增租户并复制 48 菜单 + 3 默认角色' -Action {
+Test-Case -Id 'CR-02' -Title '新增租户并复制 63 菜单 + 3 默认角色' -Action {
     $body = @{ tenantCode = $tenantCode; tenantName = $tenantName; status = '0'; remark = 'G4 自动化造数' }
     $r = Invoke-Api -Method POST -Path '/system/tenant' -Headers $script:sess.platform.AuthHeader -Body $body
     if ($r.Status -eq 200 -and [string]$r.Code -eq '00000') {
@@ -82,9 +82,9 @@ Test-Case -Id 'CR-02' -Title '新增租户并复制 48 菜单 + 3 默认角色' 
         $menuCopy = Get-Prop $r.Data 'menuCopyCount'
         $roleCopy = Get-Prop $r.Data 'roleCopyCount'
         $rmCopy = Get-Prop $r.Data 'roleMenuCopyCount'
-        Write-Host ("      menuCopyCount={0} roleCopyCount={1} roleMenuCopyCount={2}（D-QA-01 已批准：应为 48 / 3 / 50）" -f $menuCopy, $roleCopy, $rmCopy) -ForegroundColor DarkGray
-        $ok = ($menuCopy -eq 48) -and ($roleCopy -eq 3) -and ($rmCopy -eq 50)
-        return Assert-True -Condition $ok -Expected 'HTTP 200 + menuCopyCount=48 + roleCopyCount=3 + roleMenuCopyCount=50' -Actual ("HTTP {0} menu={1} role={2} roleMenu={3}" -f $r.Status, $menuCopy, $roleCopy, $rmCopy) -Detail 'AC-02-1（D-QA-01 已裁定：40+4+6=50）'
+        Write-Host ("      menuCopyCount={0} roleCopyCount={1} roleMenuCopyCount={2}（seed v1.2：63 / 3 / 65）" -f $menuCopy, $roleCopy, $rmCopy) -ForegroundColor DarkGray
+        $ok = ($menuCopy -eq 63) -and ($roleCopy -eq 3) -and ($rmCopy -eq 65)
+        return Assert-True -Condition $ok -Expected 'HTTP 200 + menuCopyCount=63 + roleCopyCount=3 + roleMenuCopyCount=65' -Actual ("HTTP {0} menu={1} role={2} roleMenu={3}" -f $r.Status, $menuCopy, $roleCopy, $rmCopy) -Detail 'AC-02-1（与平台模板 63 菜单一致）'
     }
     return Assert-Api -Response $r -Status 200 -Code '00000' -Note 'AC-02-1'
 }
@@ -146,7 +146,7 @@ Test-Case -Id 'CR-08' -Title '在当前租户菜单树中定位用户/部门相�
     $script:ctx.menuUserQuery = Get-Prop (Find-NodeByPerms -Nodes $nodes -Perms 'system:user:query') 'menuId'
     $script:ctx.menuDeptList = Get-Prop (Find-NodeByPerms -Nodes $nodes -Perms 'system:dept:list') 'menuId'
     $ok = ($null -ne $script:ctx.menuUserList) -and ($null -ne $script:ctx.menuUserQuery) -and ($null -ne $script:ctx.menuDeptList)
-    Assert-True -Condition $ok -Expected '找到 system:user:list / system:user:query / system:dept:list 三个菜单副本' -Actual ("userList={0} userQuery={1} deptList={2}" -f $script:ctx.menuUserList, $script:ctx.menuUserQuery, $script:ctx.menuDeptList) -Detail 'AC-F36-1（新租户菜单副本 48 条）'
+    Assert-True -Condition $ok -Expected '找到 system:user:list / system:user:query / system:dept:list 三个菜单副本' -Actual ("userList={0} userQuery={1} deptList={2}" -f $script:ctx.menuUserList, $script:ctx.menuUserQuery, $script:ctx.menuDeptList) -Detail 'AC-F36-1（新租户菜单副本 63 条）'
 }
 
 Test-Case -Id 'CR-09' -Title '给角色授权菜单（自动补齐祖先链）' -Action {
@@ -165,7 +165,7 @@ Test-Case -Id 'CR-10' -Title '设置角色数据范围=3（本部门）' -Action
 
 # ---------- 5. 用户 ---------------------------------------------------------
 Test-Case -Id 'CR-11' -Title '新增用户（部门=子部门，绑定新角色）' -Action {
-    $body = @{ username = $userName; nickname = "质量用户$suffix"; password = $InitPassword; deptId = [int]$script:ctx.deptSub; roleIds = @([int]$script:ctx.roleId); status = '0' }
+    $body = @{ username = $userName; nickname = "QA-User-$suffix"; password = $InitPassword; deptId = [int]$script:ctx.deptSub; roleIds = @([int]$script:ctx.roleId); status = '0' }
     $r = Invoke-Api -Method POST -Path '/system/user' -Headers $script:sess.platform.AuthHeader -Body $body
     if ($r.Status -eq 200) { $script:ctx.userId = Get-Prop $r.Data 'userId' }
     Assert-True -Condition ($r.Status -eq 200 -and $null -ne $script:ctx.userId) -Expected 'HTTP 200 + userId 非空' -Actual ("HTTP {0} userId={1}" -f $r.Status, $script:ctx.userId) -Detail 'AC-14-1（响应不含 password）'
@@ -225,21 +225,23 @@ if ($null -eq $script:sess.tenantUser) {
 
 # ---------- 7. 修改类 -------------------------------------------------------
 Test-Case -Id 'CR-17' -Title '编辑用户昵称' -Action {
-    $r = Invoke-Api -Method PUT -Path '/system/user' -Headers $script:sess.platform.AuthHeader -Body @{ userId = [int]$script:ctx.userId; nickname = "质量用户改$suffix"; deptId = [int]$script:ctx.deptSub }
+    $nickWant = "QA-User-Edit-$suffix"
+    $r = Invoke-Api -Method PUT -Path '/system/user' -Headers $script:sess.platform.AuthHeader -Body @{ userId = [int]$script:ctx.userId; nickname = $nickWant; deptId = [int]$script:ctx.deptSub }
     $d = Invoke-Api -Method GET -Path ("/system/user/" + $script:ctx.userId) -Headers $script:sess.platform.AuthHeader
     $nick = [string](Get-Prop $d.Data 'nickname')
-    Assert-True -Condition ($r.Status -eq 200 -and $nick -eq "质量用户改$suffix") -Expected 'HTTP 200 + nickname 已更新' -Actual ("HTTP {0} nickname={1}" -f $r.Status, $nick) -Detail 'AC-F23-1'
+    Assert-True -Condition ($r.Status -eq 200 -and $nick -eq $nickWant) -Expected 'HTTP 200 + nickname 已更新' -Actual ("HTTP {0} nickname={1}" -f $r.Status, $nick) -Detail 'AC-F23-1'
 }
 
 Test-Case -Id 'CR-18' -Title '编辑角色名称' -Action {
-    $r = Invoke-Api -Method PUT -Path '/system/role' -Headers $script:sess.platform.AuthHeader -Body @{ roleId = [int]$script:ctx.roleId; roleName = "质量运营改$suffix"; roleKey = $roleKey; roleSort = 5 }
+    $roleWant = "QA-Ops-Edit-$suffix"
+    $r = Invoke-Api -Method PUT -Path '/system/role' -Headers $script:sess.platform.AuthHeader -Body @{ roleId = [int]$script:ctx.roleId; roleName = $roleWant; roleKey = $roleKey; roleSort = 5 }
     $d = Invoke-Api -Method GET -Path ("/system/role/" + $script:ctx.roleId) -Headers $script:sess.platform.AuthHeader
     $name = [string](Get-Prop $d.Data 'roleName')
-    Assert-True -Condition ($r.Status -eq 200 -and $name -eq "质量运营改$suffix") -Expected 'HTTP 200 + roleName 已更新' -Actual ("HTTP {0} roleName={1}" -f $r.Status, $name) -Detail 'F-31'
+    Assert-True -Condition ($r.Status -eq 200 -and $name -eq $roleWant) -Expected 'HTTP 200 + roleName 已更新' -Actual ("HTTP {0} roleName={1}" -f $r.Status, $name) -Detail 'F-31'
 }
 
 Test-Case -Id 'CR-19' -Title '编辑部门名称（ancestors 不变）' -Action {
-    $r = Invoke-Api -Method PUT -Path '/system/dept' -Headers $script:sess.platform.AuthHeader -Body @{ deptId = [int]$script:ctx.deptSub; parentId = [int]$script:ctx.deptRoot; deptName = "质量研发改$suffix"; orderNum = 1; status = '0' }
+    $r = Invoke-Api -Method PUT -Path '/system/dept' -Headers $script:sess.platform.AuthHeader -Body @{ deptId = [int]$script:ctx.deptSub; parentId = [int]$script:ctx.deptRoot; deptName = "QA-Dev-Edit-$suffix"; orderNum = 1; status = '0' }
     $d = Invoke-Api -Method GET -Path ("/system/dept/" + $script:ctx.deptSub) -Headers $script:sess.platform.AuthHeader
     $anc = [string](Get-Prop $d.Data 'ancestors')
     $expect = "0,$($script:ctx.deptRoot)"

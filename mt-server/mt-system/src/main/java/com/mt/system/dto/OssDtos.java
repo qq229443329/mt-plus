@@ -108,7 +108,7 @@ public final class OssDtos {
     }
 
     /**
-     * ??????????? SecretKey ????
+     * 存储配置详情（含 SecretKey 明文，供编辑表单回显；无权限时勿调用详情接口）。
      */
     public record ConfigDetailResp(
             Long configId,

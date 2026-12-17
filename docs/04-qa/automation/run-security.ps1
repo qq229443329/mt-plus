@@ -9,7 +9,7 @@
 #        -TenantAUser a_admin -TenantAPassword '***'
 # 可选（缺省则相关用例 SKIP）：
 #   -TenantBUser b_admin -TenantBPassword '***'
-#   -DevUser a_dev -DevPassword '***'            （数据范围攻击者，scope=5）
+#   -DevUser a_scope5 -DevPassword '***'        （数据范围攻击者 scope=5；seed-test-data v1.1 账号名）
 #   -MinUser a_min -MinPassword '***'            （无权限码攻击者，仅有 profile:query）
 #   -IncludeTenantSuspend                         （追加"租户停用后旧会话 A0303"，会临时停用租户 B）
 # 退出码：0 = 全部通过；1 = 有失败；2 = 前置不满足（无法登录平台管理员）

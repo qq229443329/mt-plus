@@ -104,7 +104,7 @@ mt:
     captcha-ttl-seconds: 120
     # 会话墓碑 TTL（D-QA-02）：默认 = 会话最大存活时长，必须有限
     tombstone-seconds: ${MT_TOMBSTONE_SECONDS:1800}
-    captcha-enabled: true
+    captcha-enabled: ${MT_AUTH_CAPTCHA_ENABLED:true}
     last-access-write-interval-seconds: 60
   internal:
     secret: ${MT_INTERNAL_SECRET:change-me-in-prod}

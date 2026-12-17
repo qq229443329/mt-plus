@@ -30,7 +30,8 @@
    ```powershell
    $env:MT_QA_PWD = Read-Host -AsSecureString   # 或由 CI 注入，勿写进文件
    ```
-5. 造数基线（`test-plan.md` §5）：平台租户 `platform` + 租户 A（`tenantA`）+ 租户 B（`tenantB`），以及 `a_admin`／`a_dev`／`a_min`／`b_admin` 等账号。`run-security.ps1` 会自行发现目标 ID，**缺数据时相关用例记 SKIP 而不是 PASS**。
+5. 造数基线（`test-plan.md` §5）：平台租户 `platform` + 租户 A（`tenantA`）+ 租户 B（`tenantB`），以及 `a_admin`／`a_scope5`（数据范围 5，替代历史文档中的 `a_dev`）／`a_min`／`b_admin` 等账号（口令见 `seed-test-data.sql`：**Test@1234**）。`run-security.ps1` 会自行发现目标 ID，**缺数据时相关用例记 SKIP 而不是 PASS**。
+6. **本机无 `mysql` CLI 时**：可执行 `python docs/04-qa/automation/_load_seed_test_data.py`（需 PyMySQL）导入 `seed-test-data.sql` + `seed-test-data-demo.sql`（环境变量 `MT_MYSQL_PASSWORD` 与后端一致）。
 
 ## 3. 用法
 
@@ -57,7 +58,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-utf8.ps1 `
 # 3) 越权矩阵核心场景
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-utf8.ps1 `
     -Script run-security.ps1 `
-    -Params "PlatformUser=admin;PlatformPassword=***;TenantAUser=a_admin;TenantAPassword=***;TenantBUser=b_admin;TenantBPassword=***;DevUser=a_dev;DevPassword=***;MinUser=a_min;MinPassword=***"
+    -Params "PlatformUser=admin;PlatformPassword=***;TenantAUser=a_admin;TenantAPassword=***;TenantBUser=b_admin;TenantBPassword=***;DevUser=a_scope5;DevPassword=***;MinUser=a_min;MinPassword=***;IncludeTenantSuspend;IncludeUserDisable"
 
 # 4) 性能冒烟（追加）
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-utf8.ps1 `
@@ -68,6 +69,8 @@ mysql -h 127.0.0.1 -P 3306 -u root -p --default-character-set=utf8mb4 mtrbac < s
 ```
 
 > 报告输出：`automation/reports/`（`run-*-<时间戳>.csv` / `.json`，UTF-8 无 BOM）。
+> - **用 Excel 打开 CSV 若中文乱码**：用「数据 → 自文本/CSV」并选 **UTF-8**（勿双击用默认 ANSI 打开）。
+> - **PS 5.1 响应体乱码**：`common.ps1` 已对 `Invoke-Api` 做 UTF-8 修复（P-02 同类）；旧报告若 `Actual` 含 `ç§Ÿ` 等，请重跑脚本生成新报告。
 
 ### 3.1 通用参数
 

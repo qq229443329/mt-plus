@@ -73,7 +73,7 @@ public class OssStorageSupport {
             log.error("s3 upload failed bucket not found endpoint={} bucket={}",
                     maskEndpoint(config.getEndpoint()), bucket, e);
             throw new BizException(ErrorCode.PARAM_INVALID,
-                    "????" + bucket + "????????????? MinIO ????????????????");
+                    "存储桶「" + bucket + "」不存在，请先在对象存储控制台创建，或在配置页点击「创建桶」（MinIO 等同理）");
         } catch (Exception e) {
             log.error("s3 upload failed endpoint={} bucket={} key={} msg={}",
                     maskEndpoint(config.getEndpoint()), config.getBucketName(), objectKey, e.getMessage(), e);
@@ -266,7 +266,7 @@ public class OssStorageSupport {
     }
 
     /**
-     * ???????endpoint ? local????????? http(s):// ????
+     * 是否为本地目录存储：endpoint 为 local/file，或解析后主机名为 local（含 http(s)://local/...）。
      */
     private boolean isLocal(SysOssConfig config) {
         if (config.getEndpoint() == null) {

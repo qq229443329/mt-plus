@@ -166,7 +166,7 @@ public class AuthController {
                 .tenantName(session == null ? null : session.getTenantName())
                 .deptId(info.getDeptId())
                 .deptName(session == null ? null : session.getDeptName())
-                .isPlatformAdmin(info.isPlatformAdmin())
+                .platformAdmin(info.isPlatformAdmin())
                 .loginIp(session == null ? null : session.getLoginIp())
                 .loginTime(session == null ? null : session.loginTimeText())
                 .lastAccessTime(session == null ? null : session.lastAccessTimeText())

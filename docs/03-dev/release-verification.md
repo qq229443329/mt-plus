@@ -1,20 +1,22 @@
 # 发布前技术验证清单（G5 可直接引用）
 
-> 文档编号：`mtrbac-release-verify-v1.0` ｜ 阶段：G5 发布准备 ｜ 日期：2026-12-09
+> 文档编号：`mtrbac-release-verify-v1.1` ｜ 阶段：G5 发布准备 → **Boot 4.2 维护准出** ｜ 日期：2026-12-17（v1.0：2026-12-09）
 > 用途：把 `datasource-verification.md` + `deployment-notes.md §8` 的必跑验证整合成**可勾选清单**。
 > **「阻断」列 = 是 的项，任一条不通过即不得发布。**
+>
+> **维护准出说明（2026-12-17）**：主分支已升级 **Spring Boot 4.2.0**（见 `tech-spec.md` §1.5）。下列期望已与 `seed-data.sql` **v1.2**、`db/init.sql` 对齐：**63** 平台菜单 / **60** 权限码 / **128** 模板授权；契约 **84** 端点。构建目录为 **`mt-server/`**（非历史文档中的 `mt-plus/mvn` 根）。
 
-图例：✅ = 通过后打勾；**阻断** 列：`是` / `否`
+图例：✅ = 已通过（含本次本地复跑）；☐ = 待环境侧复勾（§2～§3 部署后项）
 
 ---
 
 ## 1. 构建与自动化测试
 
-| # | 验证项 | 命令 | 期望输出 | 不通过怎么办 | 阻断 |
-|---|---|---|---|---|---|
-| 1.1 | 全量构建与测试 | `mvn -o clean verify` | `BUILD SUCCESS`，`Tests run: 178, Failures: 0, Errors: 0, Skipped: 0` | 看 `target/surefire-reports/*.txt` 定位；**不允许 skip 掉失败用例** | **是** |
-| 1.2 | 四形态真实启动 | 包含在 1.1（`AllProfilesStartupIT`） | `Tests run: 4, ... Skipped: 0` | 若被 skip：确认 CI 是否有 MySQL/Redis；无则本地补跑并附输出 | **是** |
-| 1.3 | 产物完整性 | `jar tf mt-admin/target/mt-admin-1.0.0.jar \| grep application` | 5 份：`application.yml` + `-h2/-mysql/-rw/-full` | 重新 `mvn package` | **是** |
+| # | 验证项 | 命令 | 期望输出 | 不通过怎么办 | 阻断 | 2026-12-17 |
+|---|---|---|---|---|---|---|
+| 1.1 | 全量构建与测试 | `cd mt-server && mvn -o -B clean verify` | `BUILD SUCCESS`；合计 **229** 例（framework **84** + system **5** + admin **140**），Failures/Errors/Skipped 均为 **0** | 看 `target/surefire-reports/*.txt` 定位；**不允许 skip 掉失败用例**；勿设空 `MT_DB_PASSWORD`，用 `MT_MYSQL_PASSWORD` | **是** | ✅ |
+| 1.2 | 三形态真实启动 | 包含在 1.1（`AllProfilesStartupIT`） | `Tests run: 3`（`mysql` / `rw` / `full`），Skipped: 0；本机无 MySQL+Redis 时会 **assume 跳过** | 补齐 3306/6379 后重跑；`h2` profile 已移除（DEP-8） | **是** | ✅（3/3） |
+| 1.3 | 产物完整性 | `jar tf mt-admin/target/mt-admin-1.0.0.jar` 过滤 `application` | **4** 份：`application.yml` + `application-mysql.yml` + `application-rw.yml` + `application-full.yml` | 重新 `mvn -o -B package` | **是** | ✅ |
 
 ---
 
@@ -23,13 +25,14 @@
 | # | 验证项 | 命令 | 期望输出 | 不通过怎么办 | 阻断 |
 |---|---|---|---|---|---|
 | 2.1 | **profile 已显式指定** | `env \| grep MT_PROFILE` | `mysql` / `rw` / `full` | 未设会启动失败（DEP-8 刻意设计），按 `ops-runbook §3.1` 处置 | **是** |
-| 2.2 | **启动横幅正确** | `grep -A2 "Active profiles" app.log` | `Active profiles: [mysql]`（rw→`[rw, mysql]`，full→`[full, mysql, rw]`）；`Datasource URL` 中密码为 `***` | 横幅 profile 不符 → 检查 `MT_PROFILE`；出现 `[h2]` + ⚠️ → **立即停止**（跑在内存库） | **是** |
+| 2.2 | **启动横幅正确** | `grep -A2 "Active profiles" app.log` | `Active profiles: [mysql]`（rw→`[rw, mysql]`，full→`[full, mysql, rw]`）；`Datasource URL` 中密码为 `***` | 横幅 profile 不符 → 检查 `MT_PROFILE`；active profiles 为空则 DEP-8 启动失败 | **是** |
 | 2.3 | 健康检查 | `curl -s localhost:8090/actuator/health` | `{"status":"UP","groups":["liveness","readiness"]}` | 见 `ops-runbook §3.5/§4`（多为 Redis/DB 不可用） | **是** |
 | 2.4 | 就绪/存活探针 | `curl -s .../actuator/health/readiness`、`.../liveness` | 均 `{"status":"UP"}` | 同上 | **是** |
 | 2.5 | 表结构校验（F-62） | `grep "启动期表结构校验通过" app.log` | `...12 张业务表均含 tenant_id，唯一索引均以 tenant_id 为最左前缀，@DataScope 列均存在` | 见 `ops-runbook §3.4` | **是** |
 | 2.6 | 无启动 ERROR | `grep -c " ERROR " app.log` | `0` | 逐条确认是否为已知可忽略项 | 否（需评估） |
 | 2.7 | 业务冒烟 | `curl -s -o /dev/null -w '%{http_code}' localhost:8090/api/auth/captcha` | `200` | 见 `ops-runbook §3` | **是** |
-| 2.8 | 数据库初始化 | `SELECT COUNT(*) FROM sys_menu WHERE tenant_id=0 AND del_flag='0';` 等 | `sys_menu=48`、`sys_role=4`、`sys_role_menu=98`、`sys_tenant(platform)=1`、`sys_user(admin)=1` | 重新执行 `db-schema.sql` + `seed-data.sql`（顺序见 `deployment-notes §4`） | **是** |
+| 2.8 | 数据库初始化 | 执行 `docs/04-qa/automation/sql-asserts.sql` **A-1～A-1 后三段**（平台菜单/授权/中文） | 见脚本注释：**63** 平台菜单、**60** 权限码、**128** 模板授权（`tenant_id=0`）、`个人中心` 无乱码 | `db/init.sql` 或 `seed-data.sql` v1.2 | **是** |
+| 2.11 | 接口冒烟（可选） | **PS 5.1**：`powershell -NoProfile -ExecutionPolicy Bypass -File docs/04-qa/automation/run-utf8.ps1 -Script run-smoke.ps1 -Params "PlatformUser=admin;PlatformPassword=***"`（PS 7+ 可直接 `pwsh -File run-smoke.ps1 …`） | 退出码 **0**；SM-* 全通过（**SM-08** 在仅 H2 单租户库上记 **SKIP** 不计失败）；脚本化时后端加 `--mt.auth.captcha-enabled=false`，或 `redis-cli` 取码后传 `-CaptchaKey/-CaptchaCode` | `automation/README.md` §3 | 否 |
 | 2.9 | 生产关闭文档 | `curl -s -o /dev/null -w '%{http_code}' localhost:8090/v3/api-docs` | `404`（`MT_SWAGGER_ENABLED=false`） | 设置该环境变量后重启 | 否（建议） |
 | 2.10 | 日志级别 | `grep "com.mt" app.log \| head` | 无 `DEBUG` 刷屏（`MT_LOG_LEVEL=INFO`） | 设置 `MT_LOG_LEVEL=INFO` | 否 |
 
@@ -168,7 +171,7 @@ VALUES (1, 402, 1002, 0, NOW(), '0');
 | L-08 | **菜单模板变更不同步存量租户** | 修改平台模板后，已开通租户的菜单副本不变 | D-13 裁决：不自动同步；如需同步须逐租户手工处理 |
 | L-09 | **字典无缓存** | 每次下拉都查库 | F-64 为 P2 下限（单表维护 + 下拉），高并发下拉场景需评估加缓存 |
 | L-10 | **审计日志（登录/操作）不自动清理** | 表数据线性增长 | 需 DBA 定期归档；查询默认限 7 天、最大 90 天（仅限制查询范围，不删数据） |
-| L-11 | **个人中心端点（P 系列）未实现** | 用户无法自助改资料/改密/看我的日志 | 本期范围内未实现；管理员可用"重置密码"替代改密 |
+| L-11 | ~~个人中心端点未实现~~（**G4 已交付** BUG-007：`ProfileIT`） | — | 保留条目仅作 G5 历史记录；维护准出以 IT 为准 |
 | L-12 | 角色/菜单/部门**没有数据范围**（仅用户与示例商品有 `@DataScope`） | 这三类资源只有租户级隔离，无"按部门过滤" | 设计如此；`A0304` 只出现在用户/商品 |
 | L-13 | **会话墓碑 TTL 1800s** | 停用用户 30 分钟后，旧 sessionId 返回 `A0230` 而非 `A0236` | D-QA-02：墓碑必须有限期；30 分钟内行为完全符合 AC-15-2 |
 | L-14 | 平台上下文跨租户聚合列表**上限 1000 个会话键** | 会话数接近上限时列表截断 | 见 `ops-runbook §5.3`；不宜作为高频页面 |
@@ -189,11 +192,14 @@ VALUES (1, 402, 1002, 0, NOW(), '0');
 
 | 项 | 结论 |
 |---|---|
-| 构建与自动化测试（§1） | ☐ 通过 |
-| 启动与配置（§2） | ☐ 通过 |
-| 多数据源能力（§3，启用时必填） | ☐ 通过 / ☐ 未启用 |
-| 数据回滚预案（§4.1） | ☐ 已演练 |
-| schema 兼容性确认（§4.2） | ☐ 已确认 |
-| 已知限制已写入发布说明（§5） | ☐ 已确认 |
+| 构建与自动化测试（§1） | ✅ 通过（2026-12-17 09:18，`mvn -o -B clean verify`，**229** 例 0 失败；含 P-05、OSS 文案、rw 默认从库 **127.0.0.1**） |
+| 前端构建（维护轮） | ✅ 通过（2026-12-17，`mt-ui` `npm run build`，dist 73 文件） |
+| 启动与配置（§2） | ✅ 通过（2026-12-17：`MT_PROFILE=mysql` 横幅/health/captcha；**sql-asserts 已在 MySQL 执行**；后端 **8090** 常驻） |
+| 接口自动化 trilogy（§2.11 + A） | ✅ **83/83**（2026-12-17 09:05：`run-smoke` **24/24**、`run-crud` **24/24**、`run-security` **35/35**；E2=`seed-test-data.sql`；`DevUser=a_scope5`；报告见 `automation/reports/*-0905*.json`） |
+| 人工冒烟（§5 第 8 步，B） | ✅ **API 子集**（健康/登录/routers/perms/切租户=CRUD 已覆盖）；**dist 73 文件**在 `mt-ui/dist`；完整 UI 动线沿用历史 **19/19**（`ui-acceptance.md`），本轮未重跑 Vite |
+| 数据回滚预案（§4.1） | ✅ **桌面演练**（2026-12-17：停 8090 → 保留 jar → 重启 UP；逻辑删除 SQL 走读未改库；证据 `.tmp/incident-20261217-0906/`） |
+| 多数据源能力（§3，启用时必填） | ☐ 通过 / ✅ **未启用**（当前仅 `mysql` 单库） |
+| schema 兼容性确认（§4.2） | ✅ 已确认（2026-12-17：**无** DDL/种子结构变更，仅应用与文档；回滚 = 停应用 + 上一 jar，见 §4.2 首版说明） |
+| 已知限制已写入发布说明（§5） | ✅ 已确认（`release-notes.md` §9） |
 
-验证人：________  日期：________  复核人：________
+验证人：dev（自动化 §1）  日期：2026-12-17  复核人：________

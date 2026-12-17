@@ -72,6 +72,18 @@ function Test-HasProp {
 
 # ---- HTTP 调用 --------------------------------------------------------------
 
+<#
+  PS 5.1 的 Invoke-WebRequest 常把 UTF-8 响应体按 ISO-8859-1 解码，导致 JSON 内中文（如 nickname）写入报告乱码。
+  将误解码字符串按 Latin-1 取字节后再按 UTF-8 还原（本 API 统一 charset=utf-8）。
+#>
+function Repair-ApiBodyUtf8 {
+    param([string]$Text)
+    if (-not $Text) { return $Text }
+    $latin = [System.Text.Encoding]::GetEncoding('iso-8859-1')
+    $bytes = $latin.GetBytes($Text)
+    return [System.Text.Encoding]::UTF8.GetString($bytes)
+}
+
 function Invoke-Api {
     param(
         [Parameter(Mandatory)][ValidateSet('GET', 'POST', 'PUT', 'DELETE', 'OPTIONS')][string]$Method,
@@ -107,7 +119,7 @@ function Invoke-Api {
         try {
             $resp = Invoke-WebRequest @req
             $status = [int]$resp.StatusCode
-            $content = [string]$resp.Content
+            $content = Repair-ApiBodyUtf8 -Text ([string]$resp.Content)
             if ($resp.Headers.ContainsKey('X-Trace-Id')) { $hdrTrace = $resp.Headers['X-Trace-Id'] }
         } catch {
             $ex = $_.Exception
@@ -116,7 +128,7 @@ function Invoke-Api {
             if ($null -eq $webResp) { $sw.Stop(); throw }
             $status = [int]$webResp.StatusCode
             if ($_.ErrorDetails -and $_.ErrorDetails.Message) {
-                $content = [string]$_.ErrorDetails.Message
+                $content = Repair-ApiBodyUtf8 -Text ([string]$_.ErrorDetails.Message)
             } else {
                 try {
                     $stream = $webResp.GetResponseStream()

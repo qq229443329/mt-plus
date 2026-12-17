@@ -182,7 +182,7 @@ public class AuthService {
                 .tenantCode(account.tenantCode())
                 .tenantName(account.tenantName())
                 .currentTenantId(session.getCurrentTenantId())
-                .isPlatformAdmin(platformAdmin)
+                .platformAdmin(platformAdmin)
                 .expireSeconds(timeout)
                 .build();
     }

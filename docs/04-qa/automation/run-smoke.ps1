@@ -58,7 +58,7 @@ Test-Case -Id 'SM-01' -Title 'GET /auth/captcha 契约（enabled 布尔 / captch
         $ok = $ok -and ($script:cap.Key -match '^[0-9a-fA-F-]{36}$') -and ($exp -eq 120) -and $img.StartsWith('data:image/png;base64,')
         $detail = 'AC-06 契约：captchaImage 为 base64 data URL（v1.3）'
     } else {
-        $detail = 'captcha.enabled=false（脚本化冒烟推荐配置），此时 captchaKey/Image 为 null'
+        $detail = 'captcha.enabled=false (smoke); captchaKey/Image null'
     }
     Assert-True -Condition $ok -Expected 'HTTP 200 + code=00000 + enabled 为布尔 + （启用时）key/120s/data URL' -Actual ("HTTP {0} code={1} enabled={2} expire={3}" -f $r.Status, $r.Code, $script:cap.Enabled, $exp) -Detail $detail
 }
@@ -130,7 +130,7 @@ Test-Case -Id 'SM-07' -Title 'GET /auth/perms 超管返回全部 60 个权限码
 }
 
 # ---------- 6. 租户列表与分页契约 -------------------------------------------
-$tenantProbe = Invoke-Api -Method GET -Path '/system/tenant/page?pageNum=1&pageSize=10' -Headers $script:platform.AuthHeader
+$tenantProbe = Invoke-Api -Method GET -Path "/system/tenant/page?pageNum=1&pageSize=10" -Headers $script:platform.AuthHeader
 $tenantTotal = Get-Prop $tenantProbe.Data 'total'
 if ($tenantProbe.Status -eq 200 -and $tenantTotal -lt 2) {
     Skip-Case -Id 'SM-08' -Title 'GET /system/tenant/page 含平台租户且置顶' `
@@ -145,12 +145,12 @@ if ($tenantProbe.Status -eq 200 -and $tenantTotal -lt 2) {
 }
 
 Test-Case -Id 'SM-09' -Title '分页越界 pageSize=101 返回 400 A0210' -Action {
-    $r = Invoke-Api -Method GET -Path '/system/tenant/page?pageNum=1&pageSize=101' -Headers $script:platform.AuthHeader
+    $r = Invoke-Api -Method GET -Path "/system/tenant/page?pageNum=1&pageSize=101" -Headers $script:platform.AuthHeader
     Assert-Api -Response $r -Status 400 -Code 'A0210' -Note 'AC-01-4 / G-01'
 }
 
 Test-Case -Id 'SM-10' -Title '分页响应 data 含 total/pageNum/pageSize/list' -Action {
-    $r = Invoke-Api -Method GET -Path '/system/tenant/page?pageNum=1&pageSize=5' -Headers $script:platform.AuthHeader
+    $r = Invoke-Api -Method GET -Path "/system/tenant/page?pageNum=1&pageSize=5" -Headers $script:platform.AuthHeader
     $d = $r.Data
     $need = @('total', 'pageNum', 'pageSize', 'list')
     $missing = @($need | Where-Object { -not (Test-HasProp $d $_) })
@@ -159,8 +159,8 @@ Test-Case -Id 'SM-10' -Title '分页响应 data 含 total/pageNum/pageSize/list'
 }
 
 Test-Case -Id 'SM-11' -Title '排序注入串 orderBy 被忽略（不报错、不改变结果集）' -Action {
-    $base = Invoke-Api -Method GET -Path '/system/user/page?pageNum=1&pageSize=10' -Headers $script:platform.AuthHeader
-    $inject = Invoke-Api -Method GET -Path ('/system/user/page?pageNum=1&pageSize=10&orderBy=' + [uri]::EscapeDataString('createTime;DROP TABLE sys_user')) -Headers $script:platform.AuthHeader
+    $base = Invoke-Api -Method GET -Path "/system/user/page?pageNum=1&pageSize=10" -Headers $script:platform.AuthHeader
+    $inject = Invoke-Api -Method GET -Path ("/system/user/page?pageNum=1&pageSize=10&orderBy=" + [uri]::EscapeDataString('createTime;DROP TABLE sys_user')) -Headers $script:platform.AuthHeader
     $t1 = Get-Prop $base.Data 'total'
     $t2 = Get-Prop $inject.Data 'total'
     $ok = ($inject.Status -eq 200) -and ([string]$inject.Code -eq '00000') -and ([string]$t1 -eq [string]$t2)
@@ -169,7 +169,7 @@ Test-Case -Id 'SM-11' -Title '排序注入串 orderBy 被忽略（不报错、�
 
 # ---------- 7. 未登录与伪造头 -----------------------------------------------
 Test-Case -Id 'SM-12' -Title '未登录访问业务接口返回 401 A0230' -Action {
-    $r = Invoke-Api -Method GET -Path '/system/user/page?pageNum=1&pageSize=10'
+    $r = Invoke-Api -Method GET -Path "/system/user/page?pageNum=1&pageSize=10"
     Assert-Api -Response $r -Status 401 -Code 'A0230' -Note 'AC-07-3' -Extra {
         param($resp)
         if ($null -ne $resp.Data) { return '未登录响应 data 必须为 null' }
@@ -178,14 +178,14 @@ Test-Case -Id 'SM-12' -Title '未登录访问业务接口返回 401 A0230' -Acti
 }
 
 Test-Case -Id 'SM-13' -Title '仅带 X-Tenant-Id（无会话、无签名）返回 401 A0230' -Action {
-    $r = Invoke-Api -Method GET -Path '/system/user/page?pageNum=1&pageSize=10' -Headers @{ 'X-Tenant-Id' = '2' }
+    $r = Invoke-Api -Method GET -Path "/system/user/page?pageNum=1&pageSize=10" -Headers @{ 'X-Tenant-Id' = '2' }
     Assert-Api -Response $r -Status 401 -Code 'A0230' -Note 'AC-27-5（防伪造租户头，R-05）'
 }
 
 Test-Case -Id 'SM-14' -Title '伪造 X-Internal-Sign 返回 401 A0230' -Action {
     $ts = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     $h = @{ 'X-Tenant-Id' = '2'; 'X-Internal-Sign' = 'deadbeef'; 'X-Timestamp' = [string]$ts }
-    $r = Invoke-Api -Method GET -Path '/system/user/page?pageNum=1&pageSize=10' -Headers $h
+    $r = Invoke-Api -Method GET -Path "/system/user/page?pageNum=1&pageSize=10" -Headers $h
     Assert-Api -Response $r -Status 401 -Code 'A0230' -Note 'HS-08 内部调用伪造'
 }
 
@@ -216,23 +216,23 @@ Test-Case -Id 'SM-18' -Title '契约 67 端点存在性探针（未知路径=404
     $H = $script:platform.AuthHeader
     # 1) 采集真实 ID（详情类端点必须用"存在"的 ID，否则合法 A0203 会与"端点缺失"混淆）
     $ids = @{}
-    $u = Invoke-Api -Method GET -Path '/system/user/page?pageNum=1&pageSize=1' -Headers $H
+    $u = Invoke-Api -Method GET -Path "/system/user/page?pageNum=1&pageSize=1" -Headers $H
     if (@(Get-PageItems -Response $u).Count -gt 0) { $ids['userId'] = @(Get-PageItems -Response $u)[0].userId }
-    $ro = Invoke-Api -Method GET -Path '/system/role/page?pageNum=1&pageSize=1' -Headers $H
+    $ro = Invoke-Api -Method GET -Path "/system/role/page?pageNum=1&pageSize=1" -Headers $H
     if (@(Get-PageItems -Response $ro).Count -gt 0) { $ids['roleId'] = @(Get-PageItems -Response $ro)[0].roleId }
     $mn = Invoke-Api -Method GET -Path '/system/menu/tree' -Headers $H
     if (@($mn.Data).Count -gt 0) { $ids['menuId'] = @($mn.Data)[0].menuId }
     $dp = Invoke-Api -Method GET -Path '/system/dept/tree' -Headers $H
     if (@($dp.Data).Count -gt 0) { $ids['deptId'] = @($dp.Data)[0].deptId }
-    $tn = Invoke-Api -Method GET -Path '/system/tenant/page?pageNum=1&pageSize=1' -Headers $H
+    $tn = Invoke-Api -Method GET -Path "/system/tenant/page?pageNum=1&pageSize=1" -Headers $H
     if (@(Get-PageItems -Response $tn).Count -gt 0) { $ids['tenantId'] = @(Get-PageItems -Response $tn)[0].tenantId }
-    $dt = Invoke-Api -Method GET -Path '/system/dict/type/page?pageNum=1&pageSize=1' -Headers $H
+    $dt = Invoke-Api -Method GET -Path "/system/dict/type/page?pageNum=1&pageSize=1" -Headers $H
     if (@(Get-PageItems -Response $dt).Count -gt 0) { $ids['dictTypeId'] = @(Get-PageItems -Response $dt)[0].dictTypeId }
-    $dd = Invoke-Api -Method GET -Path '/system/dict/data/page?pageNum=1&pageSize=1' -Headers $H
+    $dd = Invoke-Api -Method GET -Path "/system/dict/data/page?pageNum=1&pageSize=1" -Headers $H
     if (@(Get-PageItems -Response $dd).Count -gt 0) { $ids['dictDataId'] = @(Get-PageItems -Response $dd)[0].dictDataId }
-    $pr = Invoke-Api -Method GET -Path '/demo/product/page?pageNum=1&pageSize=1' -Headers $H
+    $pr = Invoke-Api -Method GET -Path "/demo/product/page?pageNum=1&pageSize=1" -Headers $H
     if (@(Get-PageItems -Response $pr).Count -gt 0) { $ids['productId'] = @(Get-PageItems -Response $pr)[0].productId }
-    $ss = Invoke-Api -Method GET -Path '/monitor/session/page?pageNum=1&pageSize=1' -Headers $H
+    $ss = Invoke-Api -Method GET -Path "/monitor/session/page?pageNum=1&pageSize=1" -Headers $H
     if (@(Get-PageItems -Response $ss).Count -gt 0) { $ids['sessionKey'] = @(Get-PageItems -Response $ss)[0].sessionKey }
 
     # 2) 契约 67 端点（与 api-contract.md 对齐；写操作只做"空体/不存在 ID"探测，不破坏数据）
@@ -327,7 +327,7 @@ Test-Case -Id 'SM-19' -Title 'P1 GET /profile 返回本人资料（不含 passwo
 Test-Case -Id 'SM-20' -Title 'P2 更新语义：只传 nickname → phone/email/avatar 必须保持原值' -Action {
     $before = Invoke-Api -Method GET -Path '/profile' -Headers $script:platform.AuthHeader
     $b = $before.Data
-    $nick = 'QA昵称' + (Get-Random -Maximum 9999)
+    $nick = 'QA-nick-' + (Get-Random -Maximum 9999)
     $r = Invoke-Api -Method PUT -Path '/profile' -Headers $script:platform.AuthHeader -Body @{ nickname = $nick }
     $after = Invoke-Api -Method GET -Path '/profile' -Headers $script:platform.AuthHeader
     $a = $after.Data

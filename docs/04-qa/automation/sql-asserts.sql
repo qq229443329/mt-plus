@@ -11,15 +11,15 @@
 
 -- -----------------------------------------------------------------------------
 -- A-1 环境自检（E-4 / E-5 / E-6）：初始化数据与中文
--- 期望：platform_tenant=1；admin_rows≥1；role_rows=4；menu_rows=63（平台 tenant_id=0）；role_menu_rows=128（模板）；perm_codes=60
+-- 期望：platform_tenant=1；admin_rows≥1；role_rows≥4；下段「平台模板」专查 tenant_id=0：菜单 63、模板授权 128；全库 DISTINCT perms≥60
 -- 对应：TC-195、TC-REG-02、TC-REG-03、TC-DICT-01
 -- -----------------------------------------------------------------------------
 SELECT
   (SELECT COUNT(*) FROM sys_tenant WHERE tenant_id = 0)                              AS platform_tenant,
   (SELECT COUNT(*) FROM sys_user   WHERE username = 'admin')                          AS admin_rows,
   (SELECT COUNT(*) FROM sys_role   WHERE del_flag = 0)                                AS role_rows,
-  (SELECT COUNT(*) FROM sys_menu   WHERE del_flag = 0)                                AS menu_rows,
-  (SELECT COUNT(*) FROM sys_role_menu WHERE del_flag = 0)                             AS role_menu_rows,
+  (SELECT COUNT(*) FROM sys_menu WHERE tenant_id = 0 AND del_flag = 0)              AS platform_menu_rows,
+  (SELECT COUNT(*) FROM sys_role_menu WHERE tenant_id = 0 AND del_flag = 0)         AS platform_role_menu_rows,
   (SELECT COUNT(*) FROM sys_user_role WHERE del_flag = 0)                             AS user_role_rows,
   (SELECT COUNT(DISTINCT perms) FROM sys_menu WHERE perms <> '' AND perms IS NOT NULL) AS perm_codes;
 
@@ -165,7 +165,7 @@ FROM sys_oper_log
 ORDER BY oper_id DESC
 LIMIT 20;
 
--- F-3 越权失败是否留痕（HS-03）：期望存在 error_msg 含 A0302 的失败记录
+-- F-3 越权失败是否留痕（HS-03）：期望存在 error_mm rusg 含 A0302 的失败记录
 SELECT COUNT(*) AS a0302_failed_rows
 FROM sys_oper_log
 WHERE status = 1 AND error_msg LIKE '%A0302%';

@@ -36,9 +36,12 @@ public class MeResp {
 
     private String deptName;
 
-    /** 契约字段名固定为 isPlatformAdmin */
+    /**
+     * 是否平台管理员；JSON 字段名固定为 {@code isPlatformAdmin}。
+     * 布尔字段勿用 {@code isXxx} 命名，否则 Lombok + Jackson 会同时序列化 {@code platformAdmin} 与 {@code isPlatformAdmin}（P-05）。
+     */
     @JsonProperty("isPlatformAdmin")
-    private boolean isPlatformAdmin;
+    private boolean platformAdmin;
 
     private String loginIp;
 

@@ -35,9 +35,11 @@ public class LoginResp {
     /** 当前操作租户 */
     private long currentTenantId;
 
-    /** 契约字段名固定为 isPlatformAdmin（Lombok 布尔 getter 默认会生成 platformAdmin，故显式指定） */
+    /**
+     * 是否平台管理员；JSON 字段名固定为 {@code isPlatformAdmin}（见 {@link MeResp#platformAdmin} 注释）。
+     */
     @JsonProperty("isPlatformAdmin")
-    private boolean isPlatformAdmin;
+    private boolean platformAdmin;
 
     /** 会话 TTL（秒） */
     private int expireSeconds;
