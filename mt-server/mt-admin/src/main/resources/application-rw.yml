@@ -11,22 +11,22 @@ spring:
     dynamic:
       datasource:
         slave:
-          type: com.zaxxer.hikari.HikariDataSource
-          url: ${MT_SLAVE_URL:jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
-          username: ${MT_MYSQL_USER:root}
-          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}"
-          driver-class-name: com.mysql.cj.jdbc.Driver
+          type: com.zaxxer.hikari.HikariDataSource # 从库连接池类型
+          url: ${MT_SLAVE_URL:jdbc:mysql://127.0.0.1:3306/mtrbac_slave?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false} # 从库 JDBC URL（读路由）
+          username: ${MT_MYSQL_USER:root} # 从库用户名
+          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}" # 从库密码
+          driver-class-name: com.mysql.cj.jdbc.Driver # JDBC 驱动类
           hikari:
-            maximum-pool-size: 20
-            minimum-idle: 5
+            maximum-pool-size: 20 # 从库连接池上限
+            minimum-idle: 5 # 从库最小空闲连接
             # 从库超时更短：快速失败，避免请求堆积
-            connection-timeout: 2000
+            connection-timeout: 2000 # 从库取连接超时（毫秒）
             # OBS-004：从库不可达不得拖垮启动，只在真正走从库时失败（F-46 规则 3 → 503 A0110）
-            initialization-fail-timeout: -1
+            initialization-fail-timeout: -1 # 从库懒初始化（启动不探活）
 
 mt:
   datasource:
     rw:
-      enabled: true
+      enabled: true # 开启读写分离路由（RwRoutingDataSource）
       # 写后读容差（毫秒）：主从异步复制时建议 500~1000；默认 0
-      lag-tolerance-ms: ${MT_RW_LAG_TOLERANCE_MS:0}
+      lag-tolerance-ms: ${MT_RW_LAG_TOLERANCE_MS:0} # 写操作后强制读主的窗口时长（毫秒）

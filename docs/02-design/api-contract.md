@@ -488,7 +488,7 @@ X-Session-Id: <sessionId>
 | `status` | string | 是 | `0`/`1`，默认 `0` | `A0200` |
 | `remark` | string | 否 | ≤500 | `A0200` |
 
-**响应 `data`**：`{ "tenantId": 3, "menuCopyCount": 48, "roleCopyCount": 3, "roleMenuCopyCount": 50 }`
+**响应 `data`**：`{ "tenantId": 3, "menuCopyCount": 63, "roleCopyCount": 3, "roleMenuCopyCount": 65 }`
 
 **同事务副作用**：① 复制 `tenant_id=0` 的 **63** 条菜单为副本（`menu_id` 自增新 ID ≥10000，`perms` 不变）；② 复制 `tenant_admin`/`tenant_user`/`auditor` 三个模板角色；③ 按模板授权范围写新租户 `sys_role_menu`（**55+4+6 = 65 行**）。**不创建部门、不创建管理员账号**（D-08）。
 
@@ -889,7 +889,7 @@ X-Session-Id: <sessionId>
 
 > **`tenantId`（v1.2 依 Lead 追加）**：每个节点都返回其所属 `tenantId`。平台上下文（`currentTenantId=0`）下查到的节点 `tenantId=0` 表示**平台模板节点**，前端据此隐藏"删除/编辑"按钮（模板节点受 `A0305` 保护）；租户上下文下节点 `tenantId` 恒等于当前租户。前端**不得**仅靠 `A0305` 兜底来决定按钮可见性。
 
-**规则**：返回本租户完整树（**含 `F` 按钮节点**，AC-F36-1：48 个节点、4 个根节点 1000/1700/1800/1900）；过滤时返回命中节点及祖先链；平台管理员在平台上下文查看 `tenant_id=0` 模板树。
+**规则**：返回本租户完整树（**含 `F` 按钮节点**，AC-F36-1：**63** 个节点、4 个根节点 1000/1700/1800/1900）；过滤时返回命中节点及祖先链；平台管理员在平台上下文查看 `tenant_id=0` 模板树。
 
 **错误码**：`A0301`。
 
@@ -1371,9 +1371,9 @@ Content-Type: application/json
   "msg": "success",
   "data": {
     "tenantId": 3,
-    "menuCopyCount": 48,
+    "menuCopyCount": 63,
     "roleCopyCount": 3,
-    "roleMenuCopyCount": 50
+    "roleMenuCopyCount": 65
   },
   "traceId": "d4f6b8a0-3e5a-4c7d-8e9f-1a2b3c4d5e6f"
 }

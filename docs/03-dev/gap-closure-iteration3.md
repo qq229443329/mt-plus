@@ -36,3 +36,7 @@ mvn -o -B clean verify
 ## 文档同步（2026-12-16）
 
 工程归拢至 `mt-plus/mt-server` + `com.mt` 后，已对齐：`tech-spec.md` 目录树、`api-contract.md` v1.4（82 端点）、`deployment-notes.md` / `release-checklist.md` 产物路径、`dev-log.md` 构建命令与 `mt.*` 配置前缀。
+
+## 文档同步（2026-12-17）
+
+种子 **v1.2** 口径清扫：平台模板 **63** 菜单 / **128** 行授权；新租户副本 **63 / 3 / 65**。已对齐 `api-contract.md` T4、`test-cases.md` TC-031/128、`deployment-notes.md` §9、`seed-test-data.sql` 注释、`sql-asserts.sql`（此前已对齐）。

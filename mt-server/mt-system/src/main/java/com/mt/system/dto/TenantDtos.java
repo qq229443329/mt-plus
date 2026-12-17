@@ -127,7 +127,7 @@ public final class TenantDtos {
 
     /**
      * 菜单模板同步结果（平台模板 → 租户副本）。
-     * <p>示例：{@code menusInserted}=2, {@code menusUpdated}=48, {@code grantsAdded}=2</p>
+     * <p>示例：{@code menusInserted}=2, {@code menusUpdated}=63, {@code grantsAdded}=2</p>
      */
     public record SyncMenusResp(int menusInserted, int menusUpdated, int grantsAdded) {
     }
@@ -139,7 +139,7 @@ public final class TenantDtos {
     @AllArgsConstructor
     public static class MenuSyncPreviewSummary {
         private Long tenantId;
-        /** 平台模板节点总数，示例：50 */
+        /** 平台模板节点总数，示例：63（seed v1.2） */
         private Integer templateTotal;
         /** 租户缺失数，示例：2 */
         private Integer missingCount;

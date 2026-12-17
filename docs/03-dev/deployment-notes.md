@@ -222,7 +222,7 @@ curl -s -H "Authorization: Session $SID" http://127.0.0.1:8090/api/demo/product/
 - [ ] `strict: true`、`primary: master` 未被改动（DEP-1/2）
 - [ ] `MT_INTERNAL_SECRET` 已换为强随机值（DEP-6）
 - [ ] Redis 密码正确、`database` 为独立索引且 `DBSIZE=0`（DEP-4/5）
-- [ ] `db-schema.sql` + `seed-data.sql` 已在 `mtrbac` 库执行，且 `sys_menu=48 / sys_role=4 / sys_role_menu=98`
+- [ ] `db-schema.sql` + `seed-data.sql`（v1.2）已在 `mtrbac` 库执行，且平台模板 `sys_menu(tenant_id=0)=63` / 去重 `perms`≥60 / `sys_role=4` / `sys_role_menu(tenant_id=0)=128`（见 `sql-asserts.sql`）
 - [ ] `full`/`mysql` 形态下 `mtrbac_demo` 库已建、`demo_product` 表存在
 - [ ] **`MT_SWAGGER_ENABLED=false`（生产必须设为 false）**
 - [ ] `MT_LOG_LEVEL=INFO`（默认 DEBUG 仅供本地）

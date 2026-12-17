@@ -236,7 +236,7 @@ Set-Location "$ws\frontend"; node node_modules/vite/bin/vite.js build
 
 - 深色模式（D-20）：颜色全部走 CSS 变量，后续加 `[data-theme="dark"]` 覆盖块即可。
 - 批量操作（D-22）：全站无多选列、无批量接口调用。
-- 工作台进菜单树（D-18）：`/dashboard` 为静态路由，不占 48 条菜单。
+- 工作台进菜单树（D-18）：`/dashboard` 为静态路由，不占平台菜单模板（**63** 条）。
 - 数据导入/导出、`el-upload`、图表库（ui-spec §7.3 明确不使用）。
 
 ---
@@ -336,9 +336,9 @@ Set-Location "$ws\frontend"; node node_modules/vite/bin/vite.js build
 ### 12.4 复跑命令
 
 ```powershell
-node D:\workspaces\my-project\mt-plus\.tmp\ui-accept.mjs all        # 19 场景全跑
-node D:\workspaces\my-project\mt-plus\.tmp\ui-accept.mjs AC-34-4    # 单条
-# 结果 JSON：D:\workspaces\my-project\mt-plus\.tmp\ui-accept-result.json
+node D:\workspaces\my-project\mt-plus\docs\04-qa\automation\ui-accept.mjs all        # 19 场景全跑
+node D:\workspaces\my-project\mt-plus\docs\04-qa\automation\ui-accept.mjs AC-34-4    # 单条
+# 结果 JSON：docs/04-qa/automation/reports/ui-accept-*.json
 ```
 
 ---
@@ -428,7 +428,7 @@ node D:\workspaces\my-project\mt-plus\.tmp\ui-g5reg.mjs all     # 6 场景（F53
 
 | # | 问题 | 修法 | DOM 断言 |
 |---|---|---|---|
-| 1 | **菜单/部门树"点击展不开"**（点击 expand-icon 后可见行数不变、无 `--expanded` 态） | `:expand-row-keys` 是**受控属性**（服务于 lazy 懒加载树）；对普通 `tree-props` 树，展开状态由 EP 内部维护，`@expand-change` 回写会按 prop 回滚。**去掉该属性与事件**，「展开全部/收起全部」改用 `tableRef.toggleRowExpansion(node, expand)` 命令式控制（不再维护 `expandedKeys`）；`row-key`+`tree-props` 保留 | 菜单：点击 4→**10**、图标 `--expanded`、再点回落 4；展开全部 **48** / 收起 **4**。部门：1→**3** |
+| 1 | **菜单/部门树"点击展不开"**（点击 expand-icon 后可见行数不变、无 `--expanded` 态） | `:expand-row-keys` 是**受控属性**（服务于 lazy 懒加载树）；对普通 `tree-props` 树，展开状态由 EP 内部维护，`@expand-change` 回写会按 prop 回滚。**去掉该属性与事件**，「展开全部/收起全部」改用 `tableRef.toggleRowExpansion(node, expand)` 命令式控制（不再维护 `expandedKeys`）；`row-key`+`tree-props` 保留 | 菜单（G4/48 节点）：点击 4→**10**、图标 `--expanded`、再点回落 4；展开全部 **48** / 收起 **4**（**v1.2 为 63 节点**）。部门：1→**3** |
 | 2 | 会话页「强制下线」默认灰字像禁用 | `TableAction` 的 `danger` 项**默认即红** `--mtr-danger`（hover 加深 + `--mtr-danger-light` 底）；`is-disabled` 改为**占位灰** `--mtr-text-placeholder` + `not-allowed`；普通操作保持默认灰 + hover 主色 → 「红=危险可点 / 灰=普通操作 / 浅灰=禁用」三语义分离 | DOM 实测：可点项 `color=rgb(220,38,38)`；禁用项（当前会话）`rgb(156,163,175)` + `cursor=not-allowed` |
 | 3 | 登录日志查询区两行（按钮掉第二行左空一片） | `SearchBar` 改用**内联 CSS 变量**下发宽度（修复此前页面 `:deep` 覆盖被组件样式覆盖的层叠冲突）；新增 `dense` 模式（170/120/300）+ 时间选择器显示格式去秒（`format="YYYY-MM-DD HH:mm"`，`value-format` 保持完整秒） | 登录日志 5 项 top 全等 → **1 行** |
 
@@ -486,7 +486,7 @@ node D:\workspaces\my-project\mt-plus\.tmp\ui-g5reg.mjs all     # 6 场景（F53
 | 1 | 查询区脆（16px 差就崩） | `SearchBar` 改 **CSS Grid 自适应列**：`repeat(auto-fill, minmax(200px, 1fr))` + 控件 `width:100%`（窄控件 `max-width:180px`）；操作按钮 `grid-column: -2 / -1; justify-self: end`（永远落在最后一列右缘） | **1366/1440/1600/1920 四宽度 × 4 页面（租户/在线会话/登录日志/操作日志）实测行数全部 = 1**（`.tmp/grid-result.json`，脚本 `grid-verify.mjs`） |
 | 2 | 日志页工具栏左区全空 | `TableToolbar` 新增 `title`/`subtitle` props：左区显示「在线会话 · 当前 N 个活跃会话」「登录日志 · 共 N 条」「操作日志 · 共 N 条」 | DOM 实测四页 toolbarLeft：189/132/132（不再为 0），租户页 108 不变（主按钮保留） |
 | 3 | 操作日志 6 条件 1600 就 2 行 | **「展开筛选/收起筛选」**：默认只显示前 3 个条件（模块标题/操作人/业务类型），其余折叠 | 默认态 items=4（3 条件+按钮组）→ 1 行；展开后 6 条件（换行属预期，用户主动展开） |
-| 4 | 树点击展不开（BUG-1） | 去 `:expand-row-keys`/`@expand-change`（受控属性与 EP 内部状态打架），改 `tableRef.toggleRowExpansion` 命令式 | 菜单：4→10→4，展开全部 48；部门：1→3；图标 `--expanded` 态实测 |
+| 4 | 树点击展不开（BUG-1） | 去 `:expand-row-keys`/`@expand-change`（受控属性与 EP 内部状态打架），改 `tableRef.toggleRowExpansion` 命令式 | 菜单（48 节点种子）：4→10→4，展开全部 48；部门：1→3；图标 `--expanded` 态实测 |
 | 5 | 强制下线默认灰像禁用（BUG-2） | `TableAction` `danger` 默认红 `--mtr-danger`、hover 加深；`is-disabled` 占位灰 + not-allowed | 实测：可点项 `rgb(220,38,38)`；禁用项（当前会话）`rgb(156,163,175)+not-allowed` |
 | 6 | 日志查询区两行（BUG-3） | 见 #1/#3：grid 自适应 + dense + 时间格式去秒 | 登录日志 5 项 top 全等 → 1 行 |
 | 7 | 查询区 **label 与输入框重叠**（「登录 IP」被输入框压住，0 间距） | `.el-form-item__label` 加 `padding-right:12px + nowrap + flex-shrink:0`、`__content` `min-width:0`（grid 列 minmax 200→220） | 实测每个 label `rect.right ≤ ctrl.left`（gap=0 为 padding 计入边界），重叠数 0 |

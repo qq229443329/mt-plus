@@ -232,7 +232,7 @@ Get-ChildItem -Recurse -Include *.java,*.yml,*.sql,*.xml,*.md -File |
 | framework | `TenantIdGuardAdviceTest` | 9（+3） | 前移到原始 JSON 扫描：数字/字符串 `tenantId`、null、非 JSON、空 body、Map 兜底 |
 
 > 夹具使用**真实开通逻辑** `TenantProvisioner.provision()` 生成菜单副本与模板角色，
-> 因此 `CrossTenantAccessIT` 同时验证了 C-01（48 菜单 + 3 角色 + 50 行授权）。
+> 因此 `CrossTenantAccessIT` 同时验证了 C-01（B2 时 **48** 菜单 + 3 角色 + **50** 行授权；**现行 seed v1.2：63 / 3 / 65**）。
 
 ### 6.4 里程碑 B3（新增 13 个用例，累计 127）
 
@@ -274,7 +274,7 @@ Get-ChildItem -Recurse -Include *.java,*.yml,*.sql,*.xml,*.md -File |
 | 登录日志（F-50） | `AuthService.login` 包一层：成功/失败都异步落库，失败 msg 含错误码；租户未识别时 `tenant_id=0` 并标注 | 不影响登录主流程 |
 | OpenAPI 分组（F-59） | `OpenApiConfig`：10 个 `GroupedOpenApi` | `/v3/api-docs`、`/swagger-ui/index.html` |
 | 三份 profile（F-60） | `application-mysql.yml`（共享库+Redis db5+demo 库）、`application-rw.yml`（+slave）、`application-full.yml`（+slave+demo） | 密码统一加引号（`"Yxl06@@Mysql"`），避免 `@` 解析失败 |
-| 测试数据脚本 | `docs/02-design/seed-test-data.sql` | 平台租户+admin、tenantA/tenantB（各 48 菜单副本 + 3 模板角色 + 50 授权）、每租户 2 部门（父子）、5 类数据范围各 1 账号 + `a_admin`/`b_admin`/`a_min`；**统一明文 `Test@1234`**；文件头标注"禁止用于生产" |
+| 测试数据脚本 | `docs/02-design/seed-test-data.sql` | 平台租户+admin、tenantA/tenantB（各 **63** 菜单副本 + 3 模板角色 + **65** 模板授权）、每租户 2 部门（父子）、5 类数据范围各 1 账号 + `a_admin`/`b_admin`/`a_min`；**统一明文 `Test@1234`**；文件头标注"禁止用于生产" |
 
 ### 7B.1 真实 MySQL + Redis 冒烟结果（B4 证据）
 
@@ -282,7 +282,7 @@ Get-ChildItem -Recurse -Include *.java,*.yml,*.sql,*.xml,*.md -File |
 |---|---|---|
 | 1 | `CREATE DATABASE mtrbac / mtrbac_demo` + `db-schema.sql` + `seed-data.sql` | ✅ 29 + 13 条语句全部执行成功 |
 | 2 | `SHOW TABLES` | ✅ **13 张**（12 张 `sys_*` + `demo_product`） |
-| 3 | 初始化断言 | ✅ `sys_menu(tenant 0)=48`、`distinct perms=45`、`sys_role=4`、`sys_role_menu=98`、platform tenant=1、admin=1 |
+| 3 | 初始化断言 | ✅ G3 实测 `sys_menu(tenant 0)=48`、`distinct perms=45`、`sys_role_menu=98`；**维护线 seed v1.2：63 / 60 perms / 128 模板授权**（见 `release-checklist` §3.2） |
 | 4 | `mysql` profile 启动（Redis db5） | ✅ `Started MtApplication in 8.6s`；F-62 通过（12 表）；`SafeRoutingDataSource` 已包装 |
 | 5 | 验证码存 Redis | ✅ `mt:captcha:{key}` type=string ttl=119s，从 Redis 读到明文后登录成功 |
 | 6 | 登录 → me → routers → perms → 登出 → 401 | ✅ 全链路通过；`/auth/perms` 返回 **45** 个码；`/auth/routers` 4 个根节点 |

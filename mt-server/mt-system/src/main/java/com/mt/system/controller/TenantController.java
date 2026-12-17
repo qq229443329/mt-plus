@@ -61,7 +61,7 @@ public class TenantController {
     }
 
     @Operation(summary = "新增租户（F-02）",
-            description = "权限码：system:tenant:add；同事务复制 48 菜单 + 3 角色 + 授权")
+            description = "权限码：system:tenant:add；同事务复制 63 菜单 + 3 角色 + 65 行模板授权（seed v1.2）")
     @RequiresPerm("system:tenant:add")
     @OperLog(title = "租户管理", businessType = BusinessType.INSERT)
     @PostMapping

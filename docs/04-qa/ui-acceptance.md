@@ -259,10 +259,19 @@
 
 ---
 
-## 4. 实机执行记录（2026-12-09 终版：后端 `c73d8d9` + `mysql` profile）
+## 4. 实机执行记录
+
+### 4.M 维护轮复跑（2026-12-17，seed v1.2 / **63** 节点）
+
+> 环境：后端 `--mt.auth.captcha-enabled=false` + `seed-test-data` 重载；`vite` **5173**；脚本 `automation/ui-accept.mjs`。
+> **结果：19/19 PASS**（报告 `automation/reports/ui-accept-2026-12-17T0151.json`）。`AC-F55-1` 菜单树 **63** 行 / API **63** 节点；新开租户 `menuCopyCount=63`。
+
+---
+
+### 4.0 G4 终版记录（2026-12-09：后端 `c73d8d9` + `mysql` profile）
 
 > 环境：后端 `.tmp/ui-accept.jar`（jar 快照）`-Dmt.auth.captcha-enabled=false`（yml 里该键是字面量 `true`，需用 JVM 系统属性覆盖）+ MySQL `mtrbac` + Redis db5；前端 `vite dev` 5173（`/api` → 8090）。
-> 驱动方式：Chrome headless + CDP（Node 内置 `WebSocket`，**零第三方依赖**），脚本 `.tmp/ui-accept.mjs`；页面内导航用 `$router.push`（模拟点菜单），F5 专项用整页刷新。
+> 驱动方式：Chrome headless + CDP（Node 内置 `WebSocket`，**零第三方依赖**），脚本 `docs/04-qa/automation/ui-accept.mjs`；页面内导航用 `$router.push`（模拟点菜单），F5 专项用整页刷新。
 > **结果：19 / 19 通过 —— 13 条手工 AC 全部 PASS，额外 3 条 PASS，回归项 3 条 PASS。**
 
 | # | AC | 账号 | 结果 | 关键证据（DOM / Console 断言） |
@@ -275,7 +284,8 @@
 | 6 | AC-34-4 | `a_admin` | **PASS（修复后复跑）** | F5 → 页面正常渲染（`渲染=true`）、`path=/system/user` 不变、`is404=false`、`is403=false`、**新增 console.error = 0**。前置条件：后端 `c73d8d9` 已在登录响应下发 `Set-Cookie: MT_SID=…; Path=/; HttpOnly; SameSite=Lax`（实测响应头已确认） |
 | 7 | AC-F53-1 | `a_admin`/`admin`/`b_admin` | **PASS** | `a_admin→/system/user`、`admin→/system/tenant`、`b_admin→/system/user`（均 = 首个有权限可见 `C` 菜单，非 `/dashboard`） |
 | 8 | AC-F53-2 | `a_admin` | **PASS** | 停留 `/login`；`el-alert` = 「账号或密码错误」；密码框已清空 |
-| 9 | AC-F55-1 | `admin`（租户页）+ `a_admin`（其余 5 页） | **PASS** | 租户 rows=3/pager/addBtn=true；用户 rows=10/pager；角色 rows=9/pager；菜单 rows=48（树表无分页）；部门 rows=2（树表无分页）；个人中心 `.el-tabs` 渲染；6 页均 `is403=false, is404=false` |
+| 9 | AC-F55-1 | `admin`（租户页）+ `a_admin`（其余 5 页） | **PASS** | 租户 rows=3/pager/addBtn=true；用户 rows=10/pager；角色 rows=9/pager；菜单 rows=**48**（2026-12-09 G4 实机，树表无分页）；部门 rows=2（树表无分页）；个人中心 `.el-tabs` 渲染；6 页均 `is403=false, is404=false` |
+| 9b | AC-F55-1（**维护轮 seed v1.2**） | 同上 | **PASS** | **2026-12-17**：`seed-test-data` 重载后 **63/63/63**（`_verify_menu_counts.py`）；API TC-128 **nodes=63**；CDP `ui-accept-f55-63.mjs`：菜单树表 **63** 行、`/api/system/menu/tree` **63** 节点；用户 7 行/角色 9/部门 2；报告 `automation/reports/ui-f55-63-2026-12-17T0142.json` |
 | 10 | AC-F55-2 | `a_admin`（不存在的账号条件） | **PASS** | 空态「当前查询条件下暂无数据，请调整筛选条件」+「重置条件」；分页「共 0 条」；未进入错误态 |
 | 11 | AC-23-3 | `a_min` | **PASS** | 落地 `/no-menu`；文案逐字「当前账号未分配任何菜单权限，请联系管理员」；侧边栏 0 项（`routers` 实为 1 个 hidden 节点，见 §2.11 文档差异） |
 | 12 | AC-23-5 | `a_admin` | **PASS** | `routers` 含 `11800` 且 `meta.hidden=true`；侧边栏 `sidebarHasProfile=false`（12 项中无个人中心）；`/profile` 路由已注册且可直达 |
@@ -347,6 +357,23 @@
 
 ### 4.7 复跑方法（可交给 QA）
 
+**维护轮（63 节点，推荐）**：先 `python docs/04-qa/automation/_load_seed_test_data.py`；后端 `--mt.auth.captcha-enabled=false`；`vite dev` 在 5173；再执行：
+
+```powershell
+python docs/04-qa/automation/_api_menu_tree_count.py    # UI-01：TC-128 → 63
+node docs/04-qa/automation/ui-accept-f55-63.mjs         # AC-F55-1 六页 + 菜单 63 行
+```
+
+**全量 19 场景**（维护轮，菜单 **63** 节点）：
+
+```powershell
+python docs/04-qa/automation/_load_seed_test_data.py
+cd D:\workspaces\my-project\mt-plus\docs\04-qa\automation
+node ui-accept.mjs all                    # 19 场景
+node ui-accept.mjs AC-34-4              # 单条
+# 报告：automation/reports/ui-accept-*.json
+```
+
 ```powershell
 # 1) 后端（jar 快照，避免 mvn 构建删 jar）
 Copy-Item "D:\workspaces\my-project\mt-plus\mt-server\mt-admin\target\mt-admin-1.0.0.jar" "$ws\.tmp\ui-accept.jar" -Force
@@ -356,8 +383,7 @@ Start-Process java -ArgumentList '-Dfile.encoding=UTF-8','-Dmt.auth.captcha-enab
 # 2) 前端
 cd D:\workspaces\my-project\mt-plus\mt-ui; node node_modules/vite/bin/vite.js
 # 3) 自动化（Chrome headless + CDP，无需 npm 包）
-node D:\workspaces\my-project\mt-plus\.tmp\ui-accept.mjs all      # 或 AC-34-4 单条
-# 结果 JSON：D:\workspaces\my-project\mt-plus\.tmp\ui-accept-result.json
+node D:\workspaces\my-project\mt-plus\docs\04-qa\automation\ui-accept.mjs all
 ```
 **副作用与清理**：用例会新建租户 `tenantui`（供 AC-11-5，可重复执行）；`a_admin` 的昵称/密码在用例内改后**自动还原**（收尾探测 `Test@1234` → `00000`）。
 

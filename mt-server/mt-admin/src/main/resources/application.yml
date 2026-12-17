@@ -1,34 +1,35 @@
+# 默认/公共配置：未指定 profile 时仍会因 DEP-8 要求显式设置 MT_PROFILE；数据源等为占位，生产以 mysql profile 为准
 server:
-  port: 8090
+  port: 8090 # HTTP 服务监听端口
   servlet:
     encoding:
-      charset: UTF-8
-      force: true
+      charset: UTF-8 # 请求/响应字符集
+      force: true # 强制使用上述字符集（含 JSON 与表单）
 
 spring:
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 12MB
+      max-file-size: 10MB # 单文件上传大小上限（OSS 等）
+      max-request-size: 12MB # 单次 multipart 请求总大小上限
   application:
-    name: mt-plus
+    name: mt-plus # 应用名（日志、Actuator info 等）
   profiles:
     # DEP-8：不提供默认 profile！未显式指定则【启动即失败】（fail-fast），
     # 绝不允许"静默跑在未声明 profile / 错误数据源上"。
     # 必须显式：MT_PROFILE=mysql（或 rw / full）
-    active: ${MT_PROFILE:mysql}
+    active: ${MT_PROFILE:rw} # 当前激活的 profile（环境变量 MT_PROFILE）
     # P-38：profile 组合只能在这里用 group 定义。
     # Spring Boot 2.4+ **禁止**在 profile-specific 文件里写 spring.profiles.include
     # （会抛 InvalidConfigDataPropertyException，导致 rw/full 直接起不来）。
     # 语义：--spring.profiles.active=full → 展开为 full + mysql + rw
     group:
-      rw: mysql
-      full: mysql,rw
+      rw: mysql # 启用 rw 时自动叠加 mysql（共享库 + Redis 等）
+      full: mysql,rw # 启用 full 时叠加 mysql 与 rw（三形态组合）
   jackson:
-    time-zone: Asia/Shanghai
-    default-property-inclusion: always
+    time-zone: Asia/Shanghai # JSON 日期时区
+    default-property-inclusion: always # 序列化时包含 null 字段（与前端契约一致）
   mvc:
-    throw-exception-if-no-handler-found: false
+    throw-exception-if-no-handler-found: false # 无控制器时走资源处理器，不抛 NoHandlerFoundException
   # -----------------------------------------------------------------------------------
   # 数据源走 dynamic-datasource（逻辑库键 = master；B 阶段再加 demo 独立库与 master/slave）
   # 注意：dynamic-datasource 的自动装配会把 DataSource 包成 DynamicRoutingDataSource，
@@ -36,101 +37,101 @@ spring:
   # -----------------------------------------------------------------------------------
   datasource:
     dynamic:
-      primary: master
+      primary: master # 默认路由到的逻辑数据源键
       # 必须 true：dynamic-datasource 默认 false 时，未配置的逻辑库键会【静默回落到主库】，
       # 既无法实现 F-47 的「模块库未配置 → 503 A0110」，又会导致"以为写独立库其实写主库"的数据错位
-      strict: true
+      strict: true # 未声明的数据源键访问时抛错而非回落主库（DEP-2）
       datasource:
         master:
-          type: com.zaxxer.hikari.HikariDataSource
-          url: ${MT_DB_URL:jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
-          username: ${MT_DB_USER:root}
+          type: com.zaxxer.hikari.HikariDataSource # 连接池实现
+          url: ${MT_DB_URL:jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false} # JDBC URL（可被 MT_DB_URL 覆盖）
+          username: ${MT_DB_USER:root} # 数据库用户名
           # 与 application-mysql.yml 对齐；勿单独使用无默认的 MT_DB_PASSWORD（空 env 会导致 Hikari 无密码）
-          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}"
-          driver-class-name: com.mysql.cj.jdbc.Driver
+          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}" # 数据库密码（含特殊字符须引号）
+          driver-class-name: com.mysql.cj.jdbc.Driver # MySQL 8 驱动
           hikari:
-            maximum-pool-size: 20
-            minimum-idle: 5
-            connection-timeout: 3000
+            maximum-pool-size: 20 # 连接池最大连接数
+            minimum-idle: 5 # 最小空闲连接数
+            connection-timeout: 3000 # 获取连接超时（毫秒）
 
 mybatis-plus:
   configuration:
-    map-underscore-to-camel-case: true
+    map-underscore-to-camel-case: true # 列名下划线转驼峰
     # 生产环境请改为 org.apache.ibatis.logging.nologging.NoLoggingImpl
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # SQL 日志实现（本地 DEBUG 用 stdout）
   global-config:
-    banner: false
+    banner: false # 关闭 MyBatis-Plus 启动 Banner
     db-config:
-      logic-delete-value: '2'
-      logic-not-delete-value: '0'
+      logic-delete-value: '2' # 逻辑删除标记值（del_flag）
+      logic-not-delete-value: '0' # 未删除标记值
 
 springdoc:
   # 生产可用开关（G5）：MT_SWAGGER_ENABLED=false 即可整体关闭文档与 UI
   api-docs:
-    enabled: ${MT_SWAGGER_ENABLED:true}
-    path: /v3/api-docs
+    enabled: ${MT_SWAGGER_ENABLED:true} # 是否暴露 OpenAPI JSON
+    path: /v3/api-docs # OpenAPI 文档路径
   swagger-ui:
-    enabled: ${MT_SWAGGER_ENABLED:true}
-    path: /swagger-ui.html
-    operations-sorter: method
+    enabled: ${MT_SWAGGER_ENABLED:true} # 是否启用 Swagger UI 页面
+    path: /swagger-ui.html # Swagger UI 入口路径
+    operations-sorter: method # 接口列表按 HTTP 方法排序
 
 management:
   endpoints:
     web:
       exposure:
         # 只暴露健康与信息；不要 include: "*"
-        include: health,info
+        include: health,info # 对外暴露的 Actuator 端点 ID 列表
   endpoint:
     health:
-      show-details: never
+      show-details: never # 健康详情不对匿名用户展示
       # K8s 探针分组：/actuator/health/liveness 与 /actuator/health/readiness
       probes:
-        enabled: true
+        enabled: true # 启用 liveness/readiness 分组端点
 
 mt:
   # 缓存与会话存储：redis=多实例生产；memory=单实例/离线/测试
   cache:
-    store: ${MT_CACHE_STORE:redis}
+    store: ${MT_CACHE_STORE:redis} # 缓存后端：redis | memory
   session:
-    store: ${MT_SESSION_STORE:redis}
+    store: ${MT_SESSION_STORE:redis} # 会话存储后端：redis | memory
   auth:
-    header-name: Authorization
-    header-prefix: "Session "
-    cookie-name: MT_SID
-    default-timeout-seconds: 1800
-    default-max-concurrent: 5
-    default-login-fail-max: 5
-    default-lock-minutes: 10
-    captcha-ttl-seconds: 120
+    header-name: Authorization # 会话令牌 HTTP 头名称
+    header-prefix: "Session " # 头值前缀（后为 sessionId）
+    cookie-name: MT_SID # 会话 Cookie 名
+    default-timeout-seconds: 1800 # 会话空闲超时（秒）
+    default-max-concurrent: 5 # 单用户最大并发会话数
+    default-login-fail-max: 5 # 连续登录失败次数上限（触发锁定）
+    default-lock-minutes: 10 # 登录失败锁定时长（分钟）
+    captcha-ttl-seconds: 120 # 图形验证码有效期（秒）
     # 会话墓碑 TTL（D-QA-02）：默认 = 会话最大存活时长，必须有限
-    tombstone-seconds: ${MT_TOMBSTONE_SECONDS:1800}
-    captcha-enabled: ${MT_AUTH_CAPTCHA_ENABLED:true}
-    last-access-write-interval-seconds: 60
+    tombstone-seconds: ${MT_TOMBSTONE_SECONDS:1800} # 强制下线后会话墓碑保留时间（秒）
+    captcha-enabled: ${MT_AUTH_CAPTCHA_ENABLED:true} # 是否启用登录验证码
+    last-access-write-interval-seconds: 60 # 会话最后访问时间写回 Redis 的最小间隔（秒）
   internal:
-    secret: ${MT_INTERNAL_SECRET:change-me-in-prod}
-    timestamp-skew-seconds: 300
+    secret: ${MT_INTERNAL_SECRET:change-me-in-prod} # 实例间内部签名密钥（生产必改，DEP-6）
+    timestamp-skew-seconds: 300 # 内部请求时间戳允许偏差（秒）
 
 logging:
   level:
-    root: INFO
-    com.mt: ${MT_LOG_LEVEL:DEBUG}
+    root: INFO # 根日志级别
+    com.mt: ${MT_LOG_LEVEL:DEBUG} # 业务包日志级别（生产建议 INFO）
   # 日志目录（见 logback-spring.xml：控制台 + *-info.log + *-error.log）
   file:
-    path: ${MT_LOG_PATH:./logs}
+    path: ${MT_LOG_PATH:./logs} # 日志文件输出目录
   pattern:
     # 控制台：短日期，便于肉眼扫
-    console: "%d{HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n"
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n" # 控制台日志格式
     # 运行日志文件：INFO/WARN
-    file-info: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] [%thread] %logger{50} - %msg%n"
+    file-info: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] [%thread] %logger{50} - %msg%n" # info 日志文件格式
     # 错误日志文件：ERROR+，pattern 内 %ex 由 logback 在 encoder 侧追加完整堆栈
-    file-error: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] [%thread] %logger{50} - %msg%n%ex{full}"
+    file-error: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] [%thread] %logger{50} - %msg%n%ex{full}" # error 日志文件格式
   logback:
     rollingpolicy:
       # info 运行日志滚动
-      max-file-size: 100MB
-      max-history: 30
-      total-size-cap: 3GB
+      max-file-size: 100MB # info 单文件大小上限
+      max-history: 30 # info 保留天数（按天滚动）
+      total-size-cap: 3GB # info 日志总容量上限
       # error 错误日志滚动（默认保留更久）
-      error-max-file-size: 50MB
-      error-max-history: ${MT_LOG_ERROR_MAX_HISTORY:90}
-      error-total-size-cap: 5GB
+      error-max-file-size: 50MB # error 单文件大小上限
+      error-max-history: ${MT_LOG_ERROR_MAX_HISTORY:90} # error 保留天数
+      error-total-size-cap: 5GB # error 日志总容量上限

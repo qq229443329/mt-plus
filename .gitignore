@@ -28,6 +28,7 @@ pnpm-debug.log*
 !.env.example
 
 # 运行期输出
+.tmp-build/
 .tmp/
 logs/
 *.log

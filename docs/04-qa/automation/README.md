@@ -55,6 +55,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-utf8.ps1 `
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-utf8.ps1 `
     -Script run-crud.ps1 -Params "PlatformUser=admin;PlatformPassword=***;InitPassword=Test1234;NewPassword=Test5678"
 
+# 2b) UI 验收（seed v1.2 / 63 节点，Chrome CDP）
+python .\docs\04-qa\automation\_load_seed_test_data.py
+cd docs\04-qa\automation
+node ui-accept.mjs all              # 19 场景（G4 全量 + 维护轮菜单 63）
+node ui-accept.mjs AC-F55-1         # 或单条 / ui-accept-f55-63.mjs（等同 F55）
+node ui-accept-f55-63.mjs           # 快捷：仅 AC-F55-1
+# 报告：automation/reports/ui-accept-*.json（需 vite :5173 + 后端 --mt.auth.captcha-enabled=false）
+
 # 3) 越权矩阵核心场景
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-utf8.ps1 `
     -Script run-security.ps1 `
@@ -90,7 +98,7 @@ mysql -h 127.0.0.1 -P 3306 -u root -p --default-character-set=utf8mb4 mtrbac < s
 2. **结果三态**：`PASS` / `FAIL` / `SKIP`；`SKIP` 仅用于**前置数据缺失**（不计入失败，但必须在报告里补齐数据后重跑），**绝不用 SKIP 掩盖失败**。
 3. **末尾汇总表**：打印每条用例的 `Id / Result / Title / Expected / Actual`，并输出"通过 = x ／ 失败 = y ／ 跳过 = z ／ 通过率 = p%"，失败项附明细。
 4. **退出码**：`0` = 全部通过（允许有 SKIP）；`1` = 存在 FAIL；`2` = 环境/前置不满足（无法登录、验证码未提供、健康检查失败）。
-5. **可重复执行**：造数一律带随机后缀（租户编码 `qa` + 6 位十六进制、用户名 `qa_u` + 6 位、角色标识 `qa_ops` + 6 位），`run-crud.ps1` 末尾自清理（失败也会兜底清理）。
+5. **可重复执行**：造数一律带随机后缀（租户编码 `qa` + 6 位十六进制、用户名 `qa_u` + 6 位、角色标识 `qa_ops` + 6 位），`run-crud.ps1` 末尾自清理（失败也会兜底清理）；**CR-02** 断言开通副本 `menuCopyCount=63`、`roleCopyCount=3`、`roleMenuCopyCount=65`（`seed-data.sql` v1.2，旧文档 48/50 已废止）。
 6. **只读外部依赖**：脚本不连数据库、不装模块、不访问外网；唯一外部依赖是后端 HTTP 接口。
 7. **不打印敏感信息**：报告与日志只记录 `sessionId` 长度、状态码、业务码，不打印密码与完整会话 ID。
 

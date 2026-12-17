@@ -50,8 +50,8 @@
 | E-2 | 启动日志无 `CannotFindDataSourceException`（P-01） | 0 命中 | | |
 | E-3 | `spring.datasource.dynamic.strict=true`（P-13/DEP-1） | true | | |
 | E-4 | `sys_menu(1800).menu_name='个人中心'`（P-02） | 个人中心 | | |
-| E-5 | `sys_menu`/`sys_role`/`sys_role_menu` 行数 | 48 / 4 / 98 | | |
-| E-6 | 权限码去重数 | 45 | | |
+| E-5 | `sys_menu`/`sys_role`/`sys_role_menu` 行数 | 48 / 4 / 98（**G4 快照**；**seed v1.2：63 / 4 / 128**） | | |
+| E-6 | 权限码去重数 | 45（**现行 ≥60**） | | |
 | E-7 | `GET /actuator/health` | `{"status":"UP"}` | | |
 | E-8 | Redis db5 `PING` 且 `mt:sess:*` 干净 | PONG / 空 | | |
 
@@ -134,7 +134,7 @@
 | `b_admin` | tenantB | 2 | 1 (1) ✅ | 租户管理员 |
 | `b_scope5` | tenantB | 2 | 5 (5) ✅ | 范围5-仅本人 |
 
-库状态：3 个租户（0/1/2）；tenantA = 48 菜单 / 9 角色 / **81** 授权 / 2 部门 / 7 用户；tenantB = 48 / 8 / 80 / 2 / 2；部门祖先链 `101→(0,101)`、`201→(0,201)` 正确。
+库状态（**G4 执行时**）：3 个租户（0/1/2）；tenantA = 48 菜单 / 9 角色 / **81** 授权 / 2 部门 / 7 用户；tenantB = 48 / 8 / 80 / 2 / 2。重跑 `seed-test-data.sql`（v1.2 后）时期望 **63** 菜单副本、模板授权 **65** 行/租户（另加 QA 造数授权，tenantA 约 **96** 行 `sys_role_menu`）。部门祖先链 `101→(0,101)`、`201→(0,201)` 正确。
 
 #### 2.2.2 P-27 回归（多数据源模块库路由）—— **通过**
 

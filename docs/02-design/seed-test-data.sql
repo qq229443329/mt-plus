@@ -112,7 +112,7 @@ SELECT `role_id` + 2000, 2, `role_name`, `role_key`, `role_sort`, `data_scope`,
 FROM `sys_role` WHERE `tenant_id` = 0 AND `role_id` IN (2, 3, 4) AND `del_flag` = '0';
 
 -- -------------------------------------------------------------------------------------
--- 5. 模板角色授权副本（每租户 50 行 = 40 + 4 + 6）
+-- 5. 模板角色授权副本（每租户 65 行 = 55 + 4 + 6，与 seed-data v1.2 三模板角色一致）
 -- -------------------------------------------------------------------------------------
 INSERT INTO `sys_role_menu` (`tenant_id`, `role_id`, `menu_id`, `create_by`, `create_time`, `del_flag`)
 SELECT 1, `role_id` + 1000, `menu_id` + 10000, 0, NOW(), '0'
@@ -250,11 +250,11 @@ SET SESSION sql_mode = @OLD_SQL_MODE;
 -- 10. 执行后自检（期望值）
 -- =====================================================================================
 --  SELECT tenant_id, COUNT(*) FROM sys_menu WHERE tenant_id IN (0,1,2) GROUP BY tenant_id;
---    期望：0→48、1→48、2→48
+--    期望：0→63、1→63、2→63
 --  SELECT tenant_id, COUNT(*) FROM sys_role WHERE tenant_id IN (1,2) GROUP BY tenant_id;
---    期望：1→8（3 模板 + 5 范围 + 1 minimal）、2→6（3 模板 + 3 范围）
+--    期望：1→9（3 模板 + 5 范围 + 1 minimal）、2→6（3 模板 + 3 范围）
 --  SELECT tenant_id, COUNT(*) FROM sys_role_menu WHERE tenant_id IN (1,2) GROUP BY tenant_id;
---    期望：1→50+31=81、2→50+18=68（具体以实际授权行为准）
+--    期望：1→65+31=96、2→65+30=95（65=三模板授权；其余为 QA 范围角色造数）
 --  SELECT username, tenant_id, dept_id FROM sys_user WHERE tenant_id IN (1,2) ORDER BY user_id;
 --    期望：1101/1111/1112/1113/1114/1115/1121（tenant 1）、2101/2111（tenant 2）
 --  SELECT dept_id, parent_id, ancestors FROM sys_dept WHERE tenant_id IN (1,2) ORDER BY dept_id;

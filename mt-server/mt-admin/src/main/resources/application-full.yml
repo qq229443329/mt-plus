@@ -9,10 +9,10 @@
 mt:
   datasource:
     rw:
-      enabled: true
+      enabled: true # full 形态下显式保持读写分离开启（防 mysql 后载覆盖）
     demo:
-      enabled: true
+      enabled: true # full 形态下显式保持模块库路由开启
   security:
     table-verify:
-      required-tables: sys_tenant,sys_user,sys_role,sys_menu,sys_dept,sys_user_role,sys_role_menu,sys_role_dept,sys_login_log,sys_oper_log,sys_dict_type,sys_dict_data
-      table-prefixes: sys_,biz_
+      required-tables: sys_tenant,sys_user,sys_role,sys_menu,sys_dept,sys_user_role,sys_role_menu,sys_role_dept,sys_login_log,sys_oper_log,sys_dict_type,sys_dict_data # full 启动期主库表结构校验清单（不含 OSS/demo 表）
+      table-prefixes: sys_,biz_ # 业务表名前缀白名单

@@ -18,7 +18,7 @@
 3. **会话传递**：`Authorization: Session <sessionId>`（优先级高于 Cookie `MT_SID`）。
 4. **执行环境**：默认在 **E2（真实 MySQL 8.0.31 + Redis db5）** 判定通过；标 `[H2]` 的可在 E1 快速回归。验证码类用例需后端以 `--mt.auth.captcha-enabled=true` 启动；其余用例建议 `false`（`dev-log.md` §5），标 `[CAP]` 的必须在开启验证码时执行。
 5. **优先级**：P0 = 越权／安全／核心链路；P1 = P1 功能与契约一致性；P2 = 体验与边界。
-6. **裁决状态**：`test-plan.md` §9 的 D-QA-01~05 **已全部裁定（2026-12-09）**，本文件 `BLOCKED-待裁决` 标记已清零。裁决要点：①授权行数 50；②停用用户 → `A0236` + **会话墓碑** `mt:sess:tomb:*`；③Redis 会话键统一 `mt:sess:*`；④`/auth/perms` 返回 C+F 共 8 码（该场景）；⑤scope 3/4 按 `dept_id`、scope 5 按 `create_by`。
+6. **裁决状态**：`test-plan.md` §9 的 D-QA-01~05 **已全部裁定（2026-12-09）**，本文件 `BLOCKED-待裁决` 标记已清零。裁决要点：①新租户模板授权 **65 行**（55+4+6；`seed-data.sql` v1.2，较 D-QA-01 时 50 行随菜单扩展至 **63**）；②停用用户 → `A0236` + **会话墓碑** `mt:sess:tomb:*`；③Redis 会话键统一 `mt:sess:*`；④`/auth/perms` 返回 C+F 共 8 码（该场景）；⑤scope 3/4 按 `dept_id`、scope 5 按 `create_by`。
 7. **Redis 键约定（D-QA-03）**：会话 `mt:sess:{ownerTenantId}:{sessionId}`、定位键 `mt:sess:loc:{sessionId}`、被下线墓碑 `mt:sess:killed:{sessionId}`（300s → `A0232`）、**停用墓碑 `mt:sess:tomb:{sessionId}`（1800s → `A0236`）**、权限版本 `mt:perm:ver:{t}:{u}`。用例中的键名一律按此写。
 8. **测试数据基线**：见 `test-plan.md` §5（平台租户 + 租户 A/B + 5 类数据范围账号 + `demo_product` P1~P4/PB1）；基础数据由 dev B4 的 `seed-test-data.sql` 交付，`run-crud.ps1` 的随机后缀造数逻辑保留。
 
@@ -65,7 +65,7 @@
 | TC-028 | AC-01-2 | P1 | 同上 | 1) `GET /system/tenant/page?tenantName=租户A` | HTTP 200；`data.total=1`；`data.list[0].tenantCode="tenantA"` |
 | TC-029 | AC-01-3 | P0 | `a_admin`（`tenant_id=1`）已登录 | 1) `GET /system/tenant/page` | HTTP 403；`code="A0301"`；`msg="您没有该操作的权限"`；`data=null` |
 | TC-030 | AC-01-4 | P1 | `admin` 已登录 | 1) `GET /system/tenant/page?pageSize=101` | HTTP 400；`code="A0210"`；`msg` 含分页提示；`data=null` |
-| TC-031 | AC-02-1 | P0 | `admin` 在平台上下文；记录 `sys_tenant`／`sys_menu`／`sys_role`／`sys_role_menu` 当前行数 | 1) `POST /system/tenant` 体 `{tenantCode:"tenantC",tenantName:"租户C",status:"0"}`<br>2) 查询四张表行数差<br>3) 查新租户角色的 `role_key` 集合 | 第 1 步 HTTP 200 `code="00000"`，`data.menuCopyCount=48`、`roleCopyCount=3`、`data.roleMenuCopyCount=50`；`sys_tenant` 新增 1 行 `del_flag=0`；`sys_menu` 新增 **48** 行且 `tenant_id=新租户ID`；`sys_role` 新增 **3** 行（`tenant_admin`／`tenant_user`／`auditor`）；`sys_role_menu` 新增 **50** 行（40+4+6；**D-QA-01 已批准**：`api-contract.md` T4 已改为 50，`dev-log.md` B2 实测 50 行） |
+| TC-031 | AC-02-1 | P0 | `admin` 在平台上下文；记录 `sys_tenant`／`sys_menu`／`sys_role`／`sys_role_menu` 当前行数 | 1) `POST /system/tenant` 体 `{tenantCode:"tenantC",tenantName:"租户C",status:"0"}`<br>2) 查询四张表行数差<br>3) 查新租户角色的 `role_key` 集合 | 第 1 步 HTTP 200 `code="00000"`，`data.menuCopyCount=63`、`roleCopyCount=3`、`data.roleMenuCopyCount=65`；`sys_tenant` 新增 1 行 `del_flag=0`；`sys_menu` 新增 **63** 行且 `tenant_id=新租户ID`；`sys_role` 新增 **3** 行（`tenant_admin`／`tenant_user`／`auditor`）；`sys_role_menu` 新增 **65** 行（55+4+6，与 `seed-data.sql` v1.2 / `run-crud.ps1` CR-02 一致） |
 | TC-032 | AC-02-2 | P0 | 已存在 `tenant_code=tenantA`；记录 `sys_tenant` 行数 | 1) `POST /system/tenant` 体 `{tenantCode:"tenantA",tenantName:"另一个A"}` | HTTP 409；`code="A0201"`；`msg="租户编码已存在，请更换后重试"`；`sys_tenant` 行数不变 |
 | TC-033 | AC-02-3 | P1 | 已存在 `tenant_name=租户A` | 1) `POST /system/tenant` 体 `{tenantCode:"tenantX",tenantName:"租户A"}` | HTTP 409；`code="A0201"`；`msg="租户名称已存在，请更换后重试"`；`sys_tenant` 行数不变 |
 | TC-034 | AC-02-4 | P0 | `admin` 已登录；记录 `sys_tenant` 行数 | 1) `POST /system/tenant` 体额外携带 `"tenantId":2` | HTTP 400；`code="A0220"`；`msg="请求包含非法的租户标识"`；`sys_tenant` 无新增行 |
@@ -190,7 +190,7 @@
 | TC-125 | AC-24-2 | P0 | `a_dev` 无 `system:user:add` | 1) 打开用户管理页<br>2) 控制台执行 `document.querySelector('[data-perm="system:user:add"]')` | 返回 `null`（DOM 被移除，**不是** `display:none`）；同时 `document.querySelectorAll('[data-perm="system:user:add"]').length === 0` |
 | TC-126 | AC-24-3 | P0 | `a_dev` 无 `system:user:add`；记录 `sys_user` 行数 | 1) 用 `a_dev` 会话直接 `POST /system/user` 新增合法用户 | HTTP 403；`code="A0301"`；`msg="您没有该操作的权限"`；`sys_user` 行数不变；`sys_user_role` 无新增行 |
 | TC-127 | AC-24-4 | P1 | `a_admin` 有 `system:user:add` | 1) `POST /system/user` 新增合法用户 | HTTP 200；`code="00000"`；`sys_user` 新增 1 行 |
-| TC-128 | AC-F36-1 | P0 | 租户 A 有 48 个菜单节点 | 1) `GET /system/menu/tree`<br>2) 递归统计节点数与根节点 | HTTP 200；`code="00000"`；节点总数 = **48**；根节点 4 个（`1000`／`1700`／`1800`／`1900`）；返回节点含 `menuType="F"` 的按钮节点；每个节点含 `tenantId=1` |
+| TC-128 | AC-F36-1 | P0 | 租户 A 有 **63** 个菜单节点（`seed-test-data.sql` 副本） | 1) `GET /system/menu/tree`<br>2) 递归统计节点数与根节点 | HTTP 200；`code="00000"`；节点总数 = **63**；根节点 4 个（`1000`／`1700`／`1800`／`1900`）；返回节点含 `menuType="F"` 的按钮节点；每个节点含 `tenantId=1` |
 | TC-129 | AC-F36-2 | P0 | 用户无 `system:menu:list`（如 `a_dev`） | 1) `a_dev` `GET /system/menu/tree` | HTTP 403；`code="A0301"`；`data=null` |
 | TC-130 | AC-F38-1 | P1 | 按钮节点 `1201`（`perms="system:user:query"`）存在，且被某用户角色引用 | 1) `PUT /system/menu` 体 `{menuId:1201,menuName:"用户查询"}`<br>2) 查库与权限缓存版本 | HTTP 200；`code="00000"`；`sys_menu(1201).menu_name="用户查询"`；引用该权限码用户的权限版本号 `INCR`（缓存键含新版本）；执行后改回原名 |
 | TC-131 | AC-F38-2 | P0 | 菜单 `1200` 下有 7 个子节点 | 1) `PUT /system/menu` 体 `{menuId:1200,menuType:"F"}` | HTTP 409；`code="A0204"`；`msg` 含"存在子节点"；`sys_menu(1200).menu_type` 仍为 `C` |
@@ -377,7 +377,7 @@
 | 补充用例（AC 之外，共 **49**） | 踩坑回归 **24**（TC-REG-01~24，覆盖 P-01~P-23 + DEP-1~7）+ 字典 **5**（TC-DICT-01~05）+ 性能冒烟 **3**（TC-PERF-01~03）+ 越权矩阵补充 **10**（TC-XT-01~05 跨租户 5 资源、TC-XR-01~05 范围外/正向对照）+ D-B2-01 链路 **1**（TC-B2-01）+ 权限时效性 **3**（TC-PERM-01~03）+ 会话墓碑三码区分 **3**（TC-SESS-01~03） |
 | 用例总数 | **245** |
 | 优先级分布 | 196 条 AC 用例：P0 = **120**、P1 = **72**、P2 = **4**；49 条补充用例：P0 = **32**、P1 = **16**、P2 = **1**；**合计 P0 = 152／P1 = 88／P2 = 5** |
-| 待裁决阻塞 | **0 条（已清零）**：D-QA-01（授权行数 50，已批准）／D-QA-02（停用→`A0236`+会话墓碑）／D-QA-03（统一 `mt:sess:*`）／D-QA-04（`/auth/perms` 返回 C+F 共 8 码）／D-QA-05（scope3/4 按 `dept_id`、scope5 按 `create_by`）均已于 2026-12-09 裁定，相关用例 TC-031／TC-071／TC-072／TC-120／TC-132／TC-136 全部按裁决口径改写 |
+| 待裁决阻塞 | **0 条（已清零）**：D-QA-01（授权行数；**现行 65**，见 `seed-data` v1.2）／D-QA-02（停用→`A0236`+会话墓碑）／D-QA-03（统一 `mt:sess:*`）／D-QA-04（`/auth/perms` 返回 C+F 共 8 码）／D-QA-05（scope3/4 按 `dept_id`、scope5 按 `create_by`）均已于 2026-12-09 裁定，相关用例 TC-031／TC-071／TC-072／TC-120／TC-132／TC-136 全部按现行契约改写 |
 
 ### 16.2 按模块分布
 
