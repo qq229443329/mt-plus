@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.fail;
  * @author shang
  */
 @SpringBootTest
-@ActiveProfiles("mysql")
+@ActiveProfiles("test")
 class ContractEndpointCoverageTest {
 
     /** 契约文档相对仓库根的路径 */

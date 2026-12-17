@@ -62,7 +62,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 
 @AutoConfigureMockMvc
-@ActiveProfiles("mysql")
+@ActiveProfiles("test")
 class RwWriteGoesToMasterIT {
 
     private static final long TENANT = 1L;

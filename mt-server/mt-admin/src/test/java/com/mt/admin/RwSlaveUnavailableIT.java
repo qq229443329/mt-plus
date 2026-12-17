@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 
 @AutoConfigureMockMvc
-@ActiveProfiles("mysql")
+@ActiveProfiles("test")
 class RwSlaveUnavailableIT {
 
     @Autowired

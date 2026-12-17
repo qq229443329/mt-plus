@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = {"mt.auth.cookie-secure=true"})
 @AutoConfigureMockMvc
-@ActiveProfiles("mysql")
+@ActiveProfiles("test")
 class SessionCookieSecureIT {
 
     private static final long TENANT = 1L;

@@ -24,7 +24,7 @@ import java.sql.SQLException;
  * <ol>
  * <li><b>事务内强制主库</b>（R-04）：{@code isActualTransactionActive} → MASTER，覆盖一切；</li>
  * <li>显式 {@code @ForceMaster} → MASTER；</li>
- * <li>未启用读写分离 / 无从库 → MASTER；</li>
+ * <li>无从库 → MASTER（未装配 {@link RwRoutingDataSource} 时不会进入本类）；</li>
  * <li>否则按 {@link RwContext} 的读写意图：WRITE → MASTER，READ → SLAVE。</li>
  * </ol>
  * 从库连接失败 → {@link DependencyUnavailableException}（→ 503 A0110）
@@ -104,6 +104,6 @@ public class RwRoutingDataSource extends AbstractDataSource {
 
     /** 是否真的启用了从库 */
     public boolean slaveAvailable() {
-        return slaveDataSource != null && properties.isEnabled();
+        return properties.isEnabled() && slaveDataSource != null;
     }
 }

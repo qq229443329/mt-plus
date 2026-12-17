@@ -64,9 +64,12 @@ public class SafeRoutingDataSourcePostProcessor implements BeanPostProcessor, En
         Map<String, DataSource> dataSources = routing.getDataSources();
         DataSource masterPool = dataSources.get("master");
         DataSource slavePool = dataSources.get("slave");
-        if (masterPool == null || slavePool == null) {
-            log.warn("读写分离已启用但缺少数据源：master={}, slave={}，将恒走主库",
-                    masterPool != null, slavePool != null);
+        if (slavePool == null) {
+            log.warn("读写分离开关已打开（mt.datasource.rw.enabled=true）但未配置 slave 数据源，将恒走主库");
+            return false;
+        }
+        if (masterPool == null) {
+            log.warn("已配置 slave 数据源但缺少 master，跳过读写分离装配");
             return false;
         }
         if (masterPool instanceof RwRoutingDataSource) {

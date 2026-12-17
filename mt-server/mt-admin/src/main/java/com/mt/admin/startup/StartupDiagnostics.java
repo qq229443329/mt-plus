@@ -13,8 +13,8 @@ public final class StartupDiagnostics {
 
     /** 未指定 profile 时的拒绝启动文案 */
     public static final String NO_PROFILE_MESSAGE =
-            "未指定 profile，拒绝启动。请显式设置 MT_PROFILE=mysql|rw|full"
-                    + "（或 --spring.profiles.active=mysql），禁止以默认/空 profile 部署。";
+            "未指定 profile，拒绝启动。请显式设置 MT_PROFILE=dev|test|prod"
+                    + "（或 --spring.profiles.active=dev），禁止以默认/空 profile 部署。";
 
     private static volatile List<String> activeProfiles = List.of();
     private static volatile String maskedDatasourceUrl = "(未配置)";

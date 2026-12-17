@@ -27,9 +27,9 @@ class StartupProfileGuardTest {
     }
 
     @Test
-    @DisplayName("显式 profile（mysql/rw/full）→ 放行")
+    @DisplayName("显式 profile（dev/test/prod）→ 放行")
     void explicitProfileAccepted() {
-        for (String profile : List.of("mysql", "rw", "full")) {
+        for (String profile : List.of("dev", "test", "prod")) {
             StartupBannerListener.requireProfile(List.of(profile));
         }
     }

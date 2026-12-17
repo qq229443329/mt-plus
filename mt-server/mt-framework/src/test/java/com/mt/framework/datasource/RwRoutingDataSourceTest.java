@@ -49,15 +49,16 @@ class RwRoutingDataSourceTest {
     }
 
     @Test
-    @DisplayName("未启用读写分离 → 恒主库（默认关闭，零额外开销）")
+    @DisplayName("未开启读写分离 → 恒主库")
     void disabledGoesMaster() {
+        properties.setEnabled(false);
         RwContext.markRead();
         assertThat(routing().determineCurrentLookupKey()).isEqualTo(RwKey.MASTER);
     }
 
     @Test
-    @DisplayName("启用后：读走从库、写走主库")
-    void enabledRoutesByIntent() {
+    @DisplayName("读走从库、写走主库")
+    void routesByIntent() {
         properties.setEnabled(true);
         RwRoutingDataSource ds = routing();
 

@@ -72,7 +72,7 @@
 |---|---|---|---|---|
 | 1 | 后端构建 | `cd mt-server && mvn -o -B clean verify` | BUILD SUCCESS，**229** 用例 0 失败 | ✅ 2026-12-17（09:18 合码前终检） |
 | 2 | 前端构建 | `cd mt-ui && npm run build`（Win 若 esbuild Temp 拒绝，设 `TEMP`/`TMP` 到项目内目录） | EXIT=0，dist 可用 | ✅ 2026-12-17（73 文件） |
-| 3 | jar 可执行性 | `MT_PROFILE=mysql` + `MT_MYSQL_PASSWORD=...` `java -jar mt-admin-1.0.0.jar` | 启动成功，横幅含 `[mysql]`；`/actuator/health` UP；`/api/auth/captcha` 200 | ✅ 2026-12-17 |
+| 3 | jar 可执行性 | `MT_PROFILE=prod` + `MT_MYSQL_*` / `MT_DEMO_URL` 等 `java -jar mt-admin-1.0.0.jar` | 启动成功，横幅含 `[prod]`；`/actuator/health` UP；`/api/auth/captcha` 200 | ✅ 2026-12-17 |
 | 4 | jar 内配置齐全 | `jar tf .../mt-admin-1.0.0.jar` 查 `application*` | **4** 份：`yml` + `mysql` + `rw` + `full` | ✅ 2026-12-17 |
 | 5 | 源文件无 BOM | 严格 UTF-8 解码全量校验 | 0 个 BOM | ✅ |
 
@@ -105,7 +105,7 @@
 
 | # | 检查项 | 期望 | 结果 |
 |---|---|---|---|
-| 21 | 三形态启动 | `mysql` / `rw` / `full`（`AllProfilesStartupIT` 3 例） | ✅ 含于 verify |
+| 21 | 三环境启动 | `dev` / `test` / `prod`（`AllProfilesStartupIT` 3 例） | ✅ 含于 verify |
 | 22 | 读写分离已装配 | 启动日志含 `读写分离已装配` | ✅ |
 | 23 | **读走从库（反面断言）** | 从库指向不存在的库 → 读 `503 A0110` | ✅ |
 | 24 | **写走主库（反向）** | 同环境写 `200` | ✅ |

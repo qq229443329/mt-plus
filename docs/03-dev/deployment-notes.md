@@ -9,34 +9,43 @@
 
 ## 1. 启动命令
 
-统一前提：**生产必须显式设置 `MT_PROFILE`**（`mysql` / `rw` / `full`）。`application.yml` 中 `${MT_PROFILE:mysql}` 仅在未设环境变量时回落为 `mysql`，避免 profile 列表为空；**不得以默认值代替发布检查单上的显式配置**（DEP-8）。
+统一前提：**运行环境**为 `dev` / `test` / `prod`（不表示是否读写分离）。可在 **Maven 打包** 时写入 jar 默认值，或在 **启动** 时用 `MT_PROFILE` / `SPRING_PROFILES_ACTIVE` 覆盖。
 
-**启动横幅**：每次启动都会打印一段固定横幅，**运维第一眼就能确认连的是哪个库**：
+**打包时选定环境**（写入 `application.yml` 的 `${MT_PROFILE:…}` 默认值）：
+
+```bash
+cd mt-server
+mvn -o -B clean package -Pprod          # 生产包，默认 prod
+mvn -o -B clean package -Ptest          # 测试包，默认 test
+mvn -o -B clean package -Pdev           # 开发包（与不写 -P 相同，dev 为 activeByDefault）
+```
+
+查看产物：`jar xf mt-admin/target/mt-admin-1.0.0.jar BOOT-INF/classes/application.yml` → 应见 `active: ${MT_PROFILE:prod}` 等。
+
+**启动横幅**：每次启动都会打印一段固定横幅：
 
 ```
 ============================================================
- Active profiles: [mysql]
- Datasource URL : jdbc:mysql://127.0.0.1:3306/mtrbac?...&password=***
+ Active profiles: [prod]
+ Datasource URL : jdbc:mysql://<host>:3306/mtrbac?...&password=***
 ============================================================
 ```
 
 ```bash
-# ① mysql —— 单库共享 + Redis（最常见的生产形态）
-MT_PROFILE=mysql \
-MT_DB_URL='jdbc:mysql://<db-host>:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false' \
-MT_DB_USER='<user>' MT_MYSQL_PASSWORD='<password>' \
+# 生产（单库或主从：主从时在环境变量中额外注入 slave 数据源，见下表）
+MT_PROFILE=prod \
+MT_MYSQL_URL='jdbc:mysql://<db-host>:3306/mtrbac?...' \
+MT_MYSQL_USER='<user>' MT_MYSQL_PASSWORD='<password>' \
+MT_DEMO_URL='jdbc:mysql://<db-host>:3306/mtrbac_demo?...' \
 MT_REDIS_HOST='<redis-host>' MT_REDIS_PASSWORD='<password>' MT_REDIS_DATABASE=5 \
+MT_SWAGGER_ENABLED=false \
 java -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -jar mt-admin-1.0.0.jar
 
-# ② rw —— 共享库 + 主从读写分离（需真实从库；无从库时仅作配置演示）
-MT_PROFILE=rw MT_SLAVE_URL='jdbc:mysql://<slave-host>:3306/mtrbac?...' ... java -jar mt-admin-1.0.0.jar
-
-# ③ full —— 读写分离 + 模块独立库（行级隔离 ∩ 读写分离 ∩ 模块多库）
-MT_PROFILE=full \
-MT_DEMO_URL='jdbc:mysql://<db-host>:3306/mtrbac_demo?...' ... java -jar mt-admin-1.0.0.jar
-
-# ④ 仅传 JVM 参数、不设 MT_PROFILE —— 将激活 profile `mysql`（YAML 占位默认），**生产禁止依赖此行为**
-java -jar mt-admin-1.0.0.jar
+# 生产启用读写分离（不配 slave 则仅主库）：示例环境变量
+# SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_URL=jdbc:mysql://<slave-host>:3306/mtrbac?...
+# SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_USERNAME=<user>
+# SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_PASSWORD=<password>
+# SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
 ```
 
 > **DEP-8 语义**：`StartupBannerListener` 在 **active profiles 为空** 时拒绝启动；生产发布必须在检查单写明 `MT_PROFILE` 并核对启动横幅里的 `Active profiles` 与 `Datasource URL`。
@@ -45,10 +54,12 @@ java -jar mt-admin-1.0.0.jar
 
 | 变量 | 何时必需 | 说明 |
 |---|---|---|
-| `MT_PROFILE` | 生产**必设** | `mysql` / `rw` / `full`；未设时 YAML 默认 `mysql`（DEP-8：仍须在发布单显式配置） |
-| `MT_MYSQL_URL` / `MT_MYSQL_USER` / `MT_MYSQL_PASSWORD` | `mysql`/`rw`/`full` | 与 `application-mysql.yml` 一致；`MT_DB_URL`/`MT_DB_USER` 仍可读（兼容旧脚本）。**勿将 `MT_DB_PASSWORD` 设为空字符串** |
-| `MT_DEMO_URL` | `mysql`/`full` | 模块独立库 `mtrbac_demo` |
-| `MT_SLAVE_URL` | `rw`/`full` | 从库地址 |
+| `MT_PROFILE` | 生产**必设** | `dev` / `test` / `prod`（运行环境；DEP-8） |
+| `MT_MYSQL_URL` / `MT_MYSQL_USER` / `MT_MYSQL_PASSWORD` | `prod` 等 | `application-prod.yml`；`MT_DB_URL`/`MT_DB_USER` 仍可读（兼容旧脚本） |
+| `MT_DEMO_URL` | 使用 demo 模块时 | 模块库 `mtrbac_demo`；不配 demo 数据源则不要设 |
+| `MT_RW_ENABLED` | 需要读写分离时 | `true` 且已配 `slave` 数据源才装配主从路由；默认 `false` |
+| `MT_SLAVE_URL` | `MT_RW_ENABLED=true` 时 | 从库 JDBC（`dev` yml 可有默认；`prod` 由运维注入） |
+| `SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_*` | `prod` 可选写法 | 与 `MT_SLAVE_URL` 等效，用于 K8s 注入 |
 | `MT_REDIS_HOST` / `MT_REDIS_PASSWORD` / `MT_REDIS_DATABASE` | 多实例部署 | 见 §5 |
 | `MT_INTERNAL_SECRET` | **生产必须覆盖** | DEP-6 |
 | `MT_SWAGGER_ENABLED` | 可选 | `false` 关闭 OpenAPI 文档与 UI（默认 `true`） |
@@ -70,7 +81,7 @@ java -jar mt-admin-1.0.0.jar
 | **DEP-5** | `spring.data.redis.database` | **独立索引**（本项目冒烟用 `5`），**禁止 `0`** | 与既有业务 key 混用，可能误删他人数据 |
 | **DEP-6** | `mt.internal.secret` / `MT_INTERNAL_SECRET` | 生产覆盖为强随机值 | 内部调用签名可被伪造 |
 | **DEP-7** | 后端端口 | `8090`（8080 被占用） | 端口冲突启动失败 |
-| **DEP-8** | `MT_PROFILE` | 生产**必须显式设为 `mysql`/`rw`/`full`** | 禁止依赖 YAML 默认 `mysql` 上线；`spring.profiles.active` 为空时进程拒绝启动 |
+| **DEP-8** | `MT_PROFILE` | 生产**必须显式设为 `dev`/`test`/`prod`** | `spring.profiles.active` 为空时进程拒绝启动 |
 
 ---
 

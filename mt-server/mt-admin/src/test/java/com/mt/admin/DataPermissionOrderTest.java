@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author shang
  */
 @SpringBootTest
-@ActiveProfiles("mysql")
+@ActiveProfiles("test")
 class DataPermissionOrderTest {
 
     private static final long TENANT = 1L;

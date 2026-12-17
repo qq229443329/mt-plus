@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author shang
  */
 @SpringBootTest
-@ActiveProfiles("mysql")
+@ActiveProfiles("test")
 class MtApplicationTests {
 
     @Autowired

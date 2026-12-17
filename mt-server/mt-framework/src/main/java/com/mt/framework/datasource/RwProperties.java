@@ -6,6 +6,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * 读写分离配置。
+ * <p>
+ * 须同时满足：{@link #enabled} 为 true，且已配置 {@code spring.datasource.dynamic.datasource.slave}。
  *
  * @author shang
  */
@@ -14,7 +16,7 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "mt.datasource.rw")
 public class RwProperties {
 
-    /** 是否启用读写分离（默认关闭 → 恒走主库，零额外开销） */
+    /** 是否启用读写分离（环境变量 {@code MT_RW_ENABLED}，默认 false） */
     private boolean enabled = false;
 
     /**

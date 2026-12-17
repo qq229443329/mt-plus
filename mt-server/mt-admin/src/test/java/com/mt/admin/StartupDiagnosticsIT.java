@@ -14,13 +14,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author shang
  */
 @SpringBootTest
-@ActiveProfiles("mysql")
+@ActiveProfiles("test")
 class StartupDiagnosticsIT {
 
     @Test
     @DisplayName("启动横幅记录实际 profile 与脱敏后的数据源 URL")
     void bannerRecordsProfileAndMaskedUrl() {
-        assertThat(StartupDiagnostics.activeProfiles()).contains("mysql");
+        assertThat(StartupDiagnostics.activeProfiles()).contains("test");
         assertThat(StartupDiagnostics.maskedDatasourceUrl())
                 .isNotBlank()
                 .doesNotContain("Yxl06@@Mysql");

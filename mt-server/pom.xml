@@ -35,6 +35,8 @@
         <dynamic-ds.version>4.6.0</dynamic-ds.version>
         <springdoc.version>3.3.0</springdoc.version>
         <aws.sdk.version>2.29.45</aws.sdk.version>
+        <!-- 打包默认 Spring profile（可被 mt-admin 的 Maven profile -Pdev/-Ptest/-Pprod 覆盖） -->
+        <mt.runtime.env>dev</mt.runtime.env>
     </properties>
 
     <dependencyManagement>

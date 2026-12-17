@@ -1,0 +1,31 @@
+# 集成测试：仅 master，无 demo 模块库（DemoUnavailableIT）
+spring:
+  datasource:
+    dynamic:
+      primary: master
+      strict: true
+      datasource:
+        master:
+          type: com.zaxxer.hikari.HikariDataSource
+          url: ${MT_MYSQL_URL:jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+          username: ${MT_MYSQL_USER:root}
+          password: "${MT_MYSQL_PASSWORD:Yxl06@@Mysql}"
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            maximum-pool-size: 5
+            minimum-idle: 1
+            connection-timeout: 3000
+  sql:
+    init:
+      mode: never
+
+mt:
+  cache:
+    store: memory
+  session:
+    store: memory
+
+management:
+  health:
+    redis:
+      enabled: false

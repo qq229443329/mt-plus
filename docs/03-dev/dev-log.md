@@ -144,7 +144,7 @@ mt-plus/
 | DEP-6 | `mt.internal.secret` / `MT_INTERNAL_SECRET` | 生产必须覆盖为强随机值 | 内部调用签名可被伪造（R-05） |
 | DEP-7 | 后端端口 | `8090`（8080 被占用） | 端口冲突启动失败 |
 
-Profile 组合：`application.yml` + `application-mysql.yml` + `application-rw.yml` + `application-full.yml`（见 `spring.profiles.group`）。
+Profile（运行环境）：`application.yml` + `application-dev.yml` / `application-test.yml` / `application-prod.yml`；读写分离与模块库由各环境 yml 或环境变量中的 `dynamic.datasource.*` 决定。
 **都必须显式写 `strict: true`**，不得依赖默认值。
 
 ---

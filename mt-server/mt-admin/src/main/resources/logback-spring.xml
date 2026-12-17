@@ -1,37 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  三路日志分流（与 application.yml / 环境变量联动）：
-  1. CONSOLE     — 开发运维终端：跟随 logging.level.*（含 com.mt DEBUG）
-  2. INFO_FILE   — 运行日志文件：INFO、WARN（不含 ERROR）
-  3. ERROR_FILE  — 错误日志文件：仅 ERROR 及以上
-  目录：logging.file.path（MT_LOG_PATH，默认 ./logs）
+  三路日志分流（路径、格式、滚动均在此固定配置；级别见 application.yml logging.level）：
+  1. CONSOLE     — 终端：跟随 logging.level.*
+  2. INFO_FILE   — ./logs/{app}-info.log：INFO、WARN（不含 ERROR）
+  3. ERROR_FILE  — ./logs/{app}-error.log：仅 ERROR+
 -->
 <configuration scan="true" scanPeriod="60 seconds">
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
     <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="mt-plus"/>
-    <springProperty scope="context" name="LOG_PATH" source="logging.file.path" defaultValue="./logs"/>
 
-    <springProperty scope="context" name="CONSOLE_LOG_PATTERN" source="logging.pattern.console"
-                    defaultValue="%d{HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n"/>
-    <springProperty scope="context" name="INFO_FILE_LOG_PATTERN" source="logging.pattern.file-info"
-                    defaultValue="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{50} - %msg%n"/>
-    <springProperty scope="context" name="ERROR_FILE_LOG_PATTERN" source="logging.pattern.file-error"
-                    defaultValue="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{50} - %msg%n%ex{full}"/>
+    <property name="LOG_PATH" value="./logs"/>
+    <property name="CONSOLE_LOG_PATTERN"
+              value="%d{HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n"/>
+    <property name="INFO_FILE_LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] [%thread] %logger{50} - %msg%n"/>
+    <property name="ERROR_FILE_LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] [%thread] %logger{50} - %msg%n%ex{full}"/>
 
-    <springProperty scope="context" name="INFO_MAX_FILE_SIZE" source="logging.logback.rollingpolicy.max-file-size"
-                    defaultValue="100MB"/>
-    <springProperty scope="context" name="INFO_MAX_HISTORY" source="logging.logback.rollingpolicy.max-history"
-                    defaultValue="30"/>
-    <springProperty scope="context" name="INFO_TOTAL_SIZE_CAP" source="logging.logback.rollingpolicy.total-size-cap"
-                    defaultValue="3GB"/>
-
-    <springProperty scope="context" name="ERROR_MAX_FILE_SIZE"
-                    source="logging.logback.rollingpolicy.error-max-file-size" defaultValue="50MB"/>
-    <springProperty scope="context" name="ERROR_MAX_HISTORY"
-                    source="logging.logback.rollingpolicy.error-max-history" defaultValue="90"/>
-    <springProperty scope="context" name="ERROR_TOTAL_SIZE_CAP"
-                    source="logging.logback.rollingpolicy.error-total-size-cap" defaultValue="5GB"/>
+    <property name="INFO_MAX_FILE_SIZE" value="100MB"/>
+    <property name="INFO_MAX_HISTORY" value="30"/>
+    <property name="INFO_TOTAL_SIZE_CAP" value="3GB"/>
+    <property name="ERROR_MAX_FILE_SIZE" value="50MB"/>
+    <property name="ERROR_MAX_HISTORY" value="90"/>
+    <property name="ERROR_TOTAL_SIZE_CAP" value="5GB"/>
 
     <!-- 控制台：不设级别过滤，由 logging.level.* 控制输出粒度 -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">

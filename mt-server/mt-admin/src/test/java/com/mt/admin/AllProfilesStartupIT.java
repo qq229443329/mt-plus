@@ -21,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 全 profile 真实启动冒烟：mysql / rw / full。
+ * 各运行环境真实启动冒烟：dev / test / prod。
  * 缺少 MySQL 或 Redis 时显式跳过。
  *
  * @author shang
@@ -32,8 +32,8 @@ class AllProfilesStartupIT {
     private static final int REDIS_PORT = 6379;
 
     @ParameterizedTest(name = "profile={0} 真实启动")
-    @ValueSource(strings = {"mysql", "rw", "full"})
-    @DisplayName("部署形态逐个真实启动：上下文/健康/业务调用/横幅 profile")
+    @ValueSource(strings = {"dev", "test", "prod"})
+    @DisplayName("运行环境逐个真实启动：上下文/健康/业务调用/横幅 profile")
     void startsAndServes(String profile) throws Exception {
         Assumptions.assumeTrue(tcpOpen(MYSQL_PORT) && tcpOpen(REDIS_PORT),
                 "跳过 profile=" + profile + "：需要 MySQL 与 Redis 在 127.0.0.1");
@@ -42,7 +42,16 @@ class AllProfilesStartupIT {
 
         SpringApplication app = new SpringApplication(MtApplication.class);
         app.setAdditionalProfiles(profile);
-        String[] args = new String[]{"--server.port=0"};
+        String[] args = new String[]{
+                "--server.port=0",
+                "--MT_MYSQL_URL=jdbc:mysql://127.0.0.1:3306/mtrbac?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false",
+                "--MT_MYSQL_USER=root",
+                "--MT_MYSQL_PASSWORD=Yxl06@@Mysql",
+                "--MT_DEMO_URL=jdbc:mysql://127.0.0.1:3306/mtrbac_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false",
+                "--MT_REDIS_HOST=127.0.0.1",
+                "--MT_REDIS_PASSWORD=yingxiangli123",
+                "--MT_REDIS_DATABASE=5"
+        };
 
         ConfigurableApplicationContext ctx = null;
         try {
@@ -60,12 +69,6 @@ class AllProfilesStartupIT {
 
             List<String> actual = StartupDiagnostics.activeProfiles();
             assertThat(actual).contains(profile);
-            if ("rw".equals(profile)) {
-                assertThat(actual).contains("mysql");
-            }
-            if ("full".equals(profile)) {
-                assertThat(actual).contains("mysql", "rw");
-            }
         } finally {
             if (ctx != null) {
                 ctx.close();

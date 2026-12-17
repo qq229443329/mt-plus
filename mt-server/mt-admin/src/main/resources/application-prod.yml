@@ -1,0 +1,41 @@
+# =====================================================================================
+#  dev 环境：本地/联调（MySQL + Redis）
+# =====================================================================================
+spring:
+  datasource:
+    dynamic:
+      primary: master
+      datasource:
+        master:
+          type: ${spring.datasource.type}
+          driver-class-name: ${datasource.master.driverClassName}
+          url: ${datasource.master.url}
+          username: ${datasource.master.username}
+          password: ${datasource.master.password}
+        demo:
+          type: ${spring.datasource.type}
+          driver-class-name: ${datasource.demo.driverClassName}
+          url: ${datasource.demo.url}
+          username: ${datasource.demo.username}
+          password: ${datasource.demo.password}
+          hikari:
+            initialization-fail-timeout: -1  # 连接池初始化失败超时时长(ms), -1 表示不校验
+        # 读写分离（F-46）：配置 slave 后自动装配 RwRoutingDataSource；不需要时删本段或设 MT_SLAVE_URL 为空并移除该块
+        slave:
+          type: ${spring.datasource.type}
+          driver-class-name: ${datasource.slave.driverClassName}
+          url: ${datasource.slave.url}
+          username: ${datasource.slave.username}
+          password: ${datasource.slave.password}
+          hikari:
+            initialization-fail-timeout: -1
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: yingxiangli123
+      database: 5
+      timeout: 3000ms
+      lettuce:
+        pool:
+          enabled: false

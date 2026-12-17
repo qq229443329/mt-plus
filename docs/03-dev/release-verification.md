@@ -15,8 +15,8 @@
 | # | 验证项 | 命令 | 期望输出 | 不通过怎么办 | 阻断 | 2026-12-17 |
 |---|---|---|---|---|---|---|
 | 1.1 | 全量构建与测试 | `cd mt-server && mvn -o -B clean verify` | `BUILD SUCCESS`；合计 **229** 例（framework **84** + system **5** + admin **140**），Failures/Errors/Skipped 均为 **0** | 看 `target/surefire-reports/*.txt` 定位；**不允许 skip 掉失败用例**；勿设空 `MT_DB_PASSWORD`，用 `MT_MYSQL_PASSWORD` | **是** | ✅ |
-| 1.2 | 三形态真实启动 | 包含在 1.1（`AllProfilesStartupIT`） | `Tests run: 3`（`mysql` / `rw` / `full`），Skipped: 0；本机无 MySQL+Redis 时会 **assume 跳过** | 补齐 3306/6379 后重跑；`h2` profile 已移除（DEP-8） | **是** | ✅（3/3） |
-| 1.3 | 产物完整性 | `jar tf mt-admin/target/mt-admin-1.0.0.jar` 过滤 `application` | **4** 份：`application.yml` + `application-mysql.yml` + `application-rw.yml` + `application-full.yml` | 重新 `mvn -o -B package` | **是** | ✅ |
+| 1.2 | 三环境真实启动 | 包含在 1.1（`AllProfilesStartupIT`） | `Tests run: 3`（`dev` / `test` / `prod`），Skipped: 0；本机无 MySQL+Redis 时会 **assume 跳过** | 补齐 3306/6379 后重跑 | **是** | ✅（3/3） |
+| 1.3 | 产物完整性 | `jar tf …` + 解出 `application.yml` 看 `spring.profiles.active` 默认值 | **4** 份 yml；生产包须 `mvn package -Pprod`，解包见 `${MT_PROFILE:prod}` | 重新 `mvn -o -B package -Pprod` | **是** | ✅ |
 
 ---
 
@@ -24,11 +24,11 @@
 
 | # | 验证项 | 命令 | 期望输出 | 不通过怎么办 | 阻断 |
 |---|---|---|---|---|---|
-| 2.1 | **profile 已显式指定** | `env \| grep MT_PROFILE` | `mysql` / `rw` / `full` | 未设会启动失败（DEP-8 刻意设计），按 `ops-runbook §3.1` 处置 | **是** |
-| 2.2 | **启动横幅正确** | `grep -A2 "Active profiles" app.log` | `Active profiles: [mysql]`（rw→`[rw, mysql]`，full→`[full, mysql, rw]`）；`Datasource URL` 中密码为 `***` | 横幅 profile 不符 → 检查 `MT_PROFILE`；active profiles 为空则 DEP-8 启动失败 | **是** |
+| 2.1 | **profile 已显式指定** | `env \| grep MT_PROFILE` | `dev` / `test` / `prod` | 未设会回落 `dev`（本地）；**生产必须显式 `prod`**（DEP-8），按 `ops-runbook §3.1` 处置 | **是** |
+| 2.2 | **启动横幅正确** | `grep -A2 "Active profiles" app.log` | `Active profiles: [prod]`（或 dev/test）；`Datasource URL` 中密码为 `***` | 横幅 profile 不符 → 检查 `MT_PROFILE` | **是** |
 | 2.3 | 健康检查 | `curl -s localhost:8090/actuator/health` | `{"status":"UP","groups":["liveness","readiness"]}` | 见 `ops-runbook §3.5/§4`（多为 Redis/DB 不可用） | **是** |
 | 2.4 | 就绪/存活探针 | `curl -s .../actuator/health/readiness`、`.../liveness` | 均 `{"status":"UP"}` | 同上 | **是** |
-| 2.5 | 表结构校验（F-62） | `grep "启动期表结构校验通过" app.log` | `...12 张业务表均含 tenant_id，唯一索引均以 tenant_id 为最左前缀，@DataScope 列均存在` | 见 `ops-runbook §3.4` | **是** |
+| 2.5 | 数据源可用性 | `curl -s localhost:8090/actuator/health` 含 `db` UP；或 CI 执行 `sql-asserts.sql` | schema 由 CI/迁移保障，应用启动不做 F-62 元数据校验 | 连不上库见 `ops-runbook §3.2` | **是** |
 | 2.6 | 无启动 ERROR | `grep -c " ERROR " app.log` | `0` | 逐条确认是否为已知可忽略项 | 否（需评估） |
 | 2.7 | 业务冒烟 | `curl -s -o /dev/null -w '%{http_code}' localhost:8090/api/auth/captcha` | `200` | 见 `ops-runbook §3` | **是** |
 | 2.8 | 数据库初始化 | 执行 `docs/04-qa/automation/sql-asserts.sql` **A-1～A-1 后三段**（平台菜单/授权/中文） | 见脚本注释：**63** 平台菜单、**60** 权限码、**128** 模板授权（`tenant_id=0`）、`个人中心` 无乱码 | `db/init.sql` 或 `seed-data.sql` v1.2 | **是** |
@@ -46,7 +46,7 @@
 
 | # | 验证项 | 命令 | 期望输出 | 不通过怎么办 | 阻断 |
 |---|---|---|---|---|---|
-| 3.1.1 | **装配日志** | `grep "读写分离已装配" app.log` | `读写分离已装配：逻辑库 master → RwRoutingDataSource(master + slave)；...` | **没有这行 = 没装配**（BUG-006 现场）：检查 `mt.datasource.rw.enabled` 是否被其它 profile 文件覆盖为 false | **是** |
+| 3.1.1 | **装配日志** | `grep "读写分离已装配" app.log` | `读写分离已装配：逻辑库 master → RwRoutingDataSource(master + slave)；...` | 确认 `MT_RW_ENABLED=true` 且已配 `slave` | **是** |
 | 3.1.2 | 基线读 | 登录取 `$SID` 后 `curl -H "Authorization: Session $SID" .../api/auth/routers` | `200` | 检查主/从连通性 | **是** |
 | 3.1.3 | **反面断言：读真走从库** | `MT_SLAVE_URL` 指向**不存在的库**（如 `mtrbac_absent_db`）重启后，同 `$SID` 读 `/api/auth/routers` | **`503`**，body `{"code":"A0110",...}` | 若返回 `200` → 读仍走主库，**禁止上线** | **是** |
 | 3.1.4 | 写不受影响 | 同上环境 `curl -X POST -H "Authorization: Session $SID" .../api/auth/logout` | `200` | 说明写也被路由到从库 → 检查 `RwContext` 打标 | **是** |
